@@ -6,14 +6,12 @@ import { useStore } from '@/context/StoreContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useRouter } from 'next/navigation'
 import { Order, CartItem } from '@/data'
+import { fetchOrders as fetchOrdersFromServer } from '@/lib/orders'
 import { Button } from '@/components/ui/button'
 import { Loader2, RefreshCw, ShoppingBasket, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
 export default function MonComptePage() {
   const { user, loading: authLoading } = useAuth()
@@ -40,13 +38,9 @@ export default function MonComptePage() {
     if (!user) return
     const fetchOrders = async () => {
       try {
-        const res = await fetch(`${SUPABASE_URL}/functions/v1/make-server-eb0bde5e/orders`, {
-          headers: { Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
-        })
-        if (!res.ok) throw new Error()
-        const data = await res.json()
-        const myOrders: Order[] = (data.orders ?? [])
-          .filter((o: Order) => o.customerEmail === user.email)
+        // Un admin reçoit toutes les commandes : on ne garde ici que les siennes
+        const myOrders = (await fetchOrdersFromServer())
+          .filter(o => o.userId ? o.userId === user.id : o.customerEmail === user.email)
           .sort((a: Order, b: Order) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         setOrders(myOrders)
       } catch {

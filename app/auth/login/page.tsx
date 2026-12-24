@@ -13,11 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2, ShieldAlert } from 'lucide-react'
-import { toast } from 'sonner'
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+import { Loader2 } from 'lucide-react'
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -32,7 +28,6 @@ function LoginForm() {
   const { t } = useLanguage()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [isResetting, setIsResetting] = useState(false)
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -50,24 +45,6 @@ function LoginForm() {
       setError(err.message || t('common.error'))
     } finally {
       setIsLoading(false)
-    }
-  }
-
-  const handleAdminReset = async () => {
-    if (!confirm("Réinitialiser les mots de passe admins à '123456' ?")) return
-    setIsResetting(true)
-    try {
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/make-server-eb0bde5e/admin/reset-password`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' }
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      toast.success("Mots de passe réinitialisés à '123456'")
-    } catch (err: any) {
-      toast.error(`Erreur: ${err.message}`)
-    } finally {
-      setIsResetting(false)
     }
   }
 
@@ -98,12 +75,6 @@ function LoginForm() {
       </CardContent>
       <CardFooter className="flex flex-col space-y-4 text-center text-sm text-stone-500">
         <div>{t('auth.login.noAccount')}{' '}<Link href="/auth/register" className="text-green-600 font-medium hover:underline">{t('auth.login.createAccount')}</Link></div>
-        <div className="w-full pt-4 border-t mt-4">
-          <Button variant="outline" className="w-full text-xs text-stone-400 border-dashed" onClick={handleAdminReset} disabled={isResetting}>
-            {isResetting ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <ShieldAlert className="mr-2 h-3 w-3" />}
-            Réinitialiser Admin (Urgence)
-          </Button>
-        </div>
       </CardFooter>
     </Card>
   )

@@ -3,8 +3,38 @@ import { cors } from "npm:hono/cors";
 import { logger } from "npm:hono/logger";
 import { createClient } from "npm:@supabase/supabase-js";
 import * as kv from "./kv_store.tsx";
+import { belongsTo, buildOrder, buildOrderUpdate, ValidationError } from "./orders.ts";
 
 const app = new Hono();
+
+// À garder identique à utils/admin.ts
+const ADMIN_EMAILS = ['cedricfeyants@gmail.com', 'francoisderidder1995@gmail.com'];
+
+interface Caller {
+  id: string;
+  email: string;
+  isAdmin: boolean;
+}
+
+// Identifie l'appelant à partir de sa session. La clé publique du site n'est pas
+// une session : elle donne null.
+const getCaller = async (c: any): Promise<Caller | null> => {
+  const token = (c.req.header("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL") || "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
+  );
+  const { data: { user }, error } = await supabase.auth.getUser(token);
+  if (error || !user?.email || !user.email_confirmed_at) return null;
+  const email = user.email.toLowerCase();
+  return { id: user.id, email, isAdmin: ADMIN_EMAILS.includes(email) };
+};
+
+const serverError = (c: any, label: string, error: unknown) => {
+  console.error(label, error);
+  return c.json({ error: "Internal error" }, 500);
+};
 
 // Enable logger
 app.use('*', logger(console.log));
@@ -15,7 +45,7 @@ app.use(
   cors({
     origin: "*",
     allowHeaders: ["Content-Type", "Authorization"],
-    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
     exposeHeaders: ["Content-Length"],
     maxAge: 600,
   }),
@@ -26,45 +56,64 @@ app.get("/make-server-eb0bde5e/health", (c) => {
   return c.json({ status: "ok" });
 });
 
-// KV Store Endpoints
-app.post("/make-server-eb0bde5e/kv-store", async (c) => {
+// Un client crée une commande à son nom
+app.post("/make-server-eb0bde5e/orders", async (c) => {
   try {
-    const { key, value } = await c.req.json();
-    if (!key || value === undefined) {
-      return c.json({ error: "Missing key or value" }, 400);
-    }
-    await kv.set(key, value);
-    return c.json({ success: true });
+    const caller = await getCaller(c);
+    if (!caller) return c.json({ error: "Unauthorized" }, 401);
+
+    const order = buildOrder(await c.req.json().catch(() => null), caller.id);
+    await kv.set(`order:${order.id}`, order);
+    return c.json({ order }, 201);
   } catch (error) {
-    console.error("KV Store Set Error:", error);
-    return c.json({ error: error.message }, 500);
+    if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
+    return serverError(c, "Order Create Error:", error);
   }
 });
 
-app.get("/make-server-eb0bde5e/kv-store/:key", async (c) => {
-  try {
-    const key = c.req.param("key");
-    const value = await kv.get(key);
-    return c.json({ value });
-  } catch (error) {
-    console.error("KV Store Get Error:", error);
-    return c.json({ error: error.message }, 500);
-  }
-});
-
+// Un admin voit toutes les commandes, un client seulement les siennes
 app.get("/make-server-eb0bde5e/orders", async (c) => {
   try {
+    const caller = await getCaller(c);
+    if (!caller) return c.json({ error: "Unauthorized" }, 401);
+
     const orders = await kv.getByPrefix("order:");
-    return c.json({ orders });
+    return c.json({ orders: caller.isAdmin ? orders : orders.filter((o) => belongsTo(o, caller)) });
   } catch (error) {
-    console.error("Orders Get Error:", error);
-    return c.json({ error: error.message }, 500);
+    return serverError(c, "Orders Get Error:", error);
+  }
+});
+
+// Seul un admin change le statut ou la préparation d'une commande
+app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
+  try {
+    const caller = await getCaller(c);
+    if (!caller) return c.json({ error: "Unauthorized" }, 401);
+    if (!caller.isAdmin) return c.json({ error: "Forbidden" }, 403);
+
+    const update = buildOrderUpdate(await c.req.json().catch(() => null));
+    const key = `order:${c.req.param("id")}`;
+    const existing = await kv.get(key);
+    if (!existing) return c.json({ error: "Not found" }, 404);
+
+    const order = { ...existing, ...update };
+    await kv.set(key, order);
+    return c.json({ order });
+  } catch (error) {
+    if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
+    return serverError(c, "Order Update Error:", error);
   }
 });
 
 // Virtual View for N8N Integration
+// N8N doit envoyer l'en-tête x-export-key. Sans secret configuré, l'export est fermé.
 app.get("/make-server-eb0bde5e/view-orders", async (c) => {
   try {
+    const exportKey = Deno.env.get("ORDERS_EXPORT_KEY");
+    if (!exportKey || c.req.header("x-export-key") !== exportKey) {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+
     const orders = await kv.getByPrefix("order:");
     
     // Transform orders into a flat format suitable for N8N/Excel
@@ -90,64 +139,7 @@ app.get("/make-server-eb0bde5e/view-orders", async (c) => {
     
     return c.json(flatOrders);
   } catch (error) {
-    console.error("View Orders Error:", error);
-    return c.json({ error: error.message }, 500);
-  }
-});
-
-// Admin Password Reset Utility
-app.post("/make-server-eb0bde5e/admin/reset-password", async (c) => {
-  try {
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') || '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
-    );
-    
-    const emails = ['cedricfeyants@gmail.com', 'francoisderidder1995@gmail.com'];
-    const newPassword = '123456'; // As requested by user
-    
-    // Check if user exists
-    const { data: { users }, error: listError } = await supabase.auth.admin.listUsers();
-    if (listError) throw listError;
-    
-    const results = [];
-
-    for (const email of emails) {
-      const user = users.find(u => u.email === email);
-      
-      if (!user) {
-        // Create user if not exists
-        const { error: createError } = await supabase.auth.admin.createUser({
-            email,
-            password: newPassword,
-            email_confirm: true,
-            user_metadata: { name: 'Admin' }
-        });
-        if (createError) {
-          console.error(`Error creating ${email}:`, createError);
-          results.push(`Error creating ${email}`);
-        } else {
-          results.push(`Created ${email}`);
-        }
-      } else {
-        // Update password
-        const { error: updateError } = await supabase.auth.admin.updateUserById(
-          user.id,
-          { password: newPassword }
-        );
-        if (updateError) {
-           console.error(`Error updating ${email}:`, updateError);
-           results.push(`Error updating ${email}`);
-        } else {
-           results.push(`Reset ${email}`);
-        }
-      }
-    }
-    
-    return c.json({ success: true, message: results.join(', ') });
-  } catch (error) {
-    console.error("Reset Password Error:", error);
-    return c.json({ error: error.message }, 500);
+    return serverError(c, "View Orders Error:", error);
   }
 });
 
