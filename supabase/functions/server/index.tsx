@@ -4,7 +4,8 @@ import { logger } from "npm:hono/logger";
 import { createClient } from "npm:@supabase/supabase-js";
 import * as kv from "./kv_store.tsx";
 import { belongsTo, buildOrder, buildOrderUpdate, parseCustomer, parseLines, ValidationError } from "./orders.ts";
-import { releaseStock, reserveStock, StockError, updateActiveOrder } from "./stock.ts";
+import { syncTill, tillApi } from "./loyverse.ts";
+import { createOrder, fetchProducts, OrderCancelledError, rpc, StockError, updateOrder } from "./stock.ts";
 
 const app = new Hono();
 
@@ -73,14 +74,8 @@ app.post("/make-server-eb0bde5e/orders", async (c) => {
     const input = await c.req.json().catch(() => null);
     const customer = parseCustomer(input);
     const lines = parseLines(input);
-    const products = await reserveStock(lines);
-    const order = buildOrder(customer, lines, products, caller.id);
-    try {
-      await kv.set(`order:${order.id}`, order);
-    } catch (error) {
-      await releaseStock(lines);
-      throw error;
-    }
+    const order = buildOrder(customer, lines, await fetchProducts(lines), caller.id);
+    await createOrder(order);
     return c.json({ order }, 201);
   } catch (error) {
     if (error instanceof StockError) return c.json({ error: "insufficient_stock", productId: error.productId }, 409);
@@ -111,17 +106,29 @@ app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
     if (!caller.isAdmin) return c.json({ error: "Forbidden" }, 403);
 
     const update = buildOrderUpdate(await c.req.json().catch(() => null));
-    const key = `order:${c.req.param("id")}`;
-    const existing = await kv.get(key);
-    if (!existing) return c.json({ error: "Not found" }, 404);
-
-    const order = { ...existing, ...update };
-    if (!(await updateActiveOrder(key, order))) return c.json({ error: "Order is cancelled" }, 409);
-    if (order.status === "cancelled" && order.stockReserved) await releaseStock(order.items);
+    const order = await updateOrder(c.req.param("id"), update);
+    if (!order) return c.json({ error: "Not found" }, 404);
     return c.json({ order });
   } catch (error) {
+    if (error instanceof OrderCancelledError) return c.json({ error: "Order is cancelled" }, 409);
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
     return serverError(c, "Order Update Error:", error);
+  }
+});
+
+// Appelée par la caisse à chaque changement de stock, et toutes les deux minutes par la base.
+// Le contenu reçu est ignoré : il sert de sonnette, le vrai stock est relu dans la caisse.
+app.post("/make-server-eb0bde5e/till-sync", async (c) => {
+  const syncKey = Deno.env.get("TILL_SYNC_KEY");
+  const token = Deno.env.get("LOYVERSE_TOKEN");
+  if (!syncKey || !token || c.req.query("key") !== syncKey) return c.json({ error: "Unauthorized" }, 401);
+  try {
+    return c.json(await syncTill(rpc, tillApi({ token, baseUrl: Deno.env.get("LOYVERSE_URL") })));
+  } catch (error) {
+    // Pas de code d'erreur : après 48 h d'échecs, Loyverse couperait ses notifications.
+    // L'erreur est notée dans till_settings et le prochain passage réessaie.
+    console.error("Till Sync Error:", error);
+    return c.json({ error: "Sync failed" });
   }
 });
 

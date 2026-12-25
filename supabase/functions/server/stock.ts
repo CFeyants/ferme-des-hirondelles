@@ -12,33 +12,39 @@ export class StockError extends Error {
   }
 }
 
-const toItems = (lines: OrderLine[]) => lines.map(({ id, quantity }) => ({ id, quantity }));
+export class OrderCancelledError extends Error {}
 
-// Retire les quantités du stock, toutes ou aucune, et renvoie les produits de la base.
-export const reserveStock = async (lines: OrderLine[]): Promise<any[]> => {
-  const { data, error } = await client().rpc("reserve_stock", { p_items: toItems(lines) });
-  if (error) {
-    const [, productId] = error.message.match(/^insufficient_stock:(.*)$/) ?? [];
-    if (productId !== undefined) throw new StockError(productId);
-    throw new Error(error.message);
-  }
+// Appelle une fonction de la base (supabase/migrations/till_stock.sql).
+export const rpc = async (name: string, args: Record<string, unknown> = {}): Promise<any> => {
+  const { data, error } = await client().rpc(name, args);
+  if (error) throw new Error(error.message);
   return data;
 };
 
-export const releaseStock = async (lines: OrderLine[]): Promise<void> => {
-  const { error } = await client().rpc("release_stock", { p_items: toItems(lines) });
+// Les produits commandés, tels qu'ils sont en base : le prix ne vient jamais du navigateur.
+export const fetchProducts = async (lines: OrderLine[]): Promise<any[]> => {
+  const { data, error } = await client().from("products").select().in("id", lines.map(({ id }) => id));
   if (error) throw new Error(error.message);
+  const missing = lines.find(({ id }) => !data.some((product) => product.id === id));
+  if (missing) throw new StockError(missing.id);
+  return data;
 };
 
-// Enregistre une commande, sauf si elle est déjà annulée. La condition est vérifiée
-// par la base : deux annulations simultanées ne remettent pas le stock deux fois.
-export const updateActiveOrder = async (key: string, order: any): Promise<boolean> => {
-  const { data, error } = await client()
-    .from("kv_store_eb0bde5e")
-    .update({ value: order })
-    .eq("key", key)
-    .neq("value->>status", "cancelled")
-    .select("key");
-  if (error) throw new Error(error.message);
-  return data.length > 0;
+// Enregistre la commande et réserve ses produits, tout ou rien.
+export const createOrder = async (order: any): Promise<void> => {
+  try {
+    await rpc("create_order", { p_order: order });
+  } catch (error) {
+    const [, productId] = (error as Error).message.match(/^insufficient_stock:(.*)$/) ?? [];
+    throw productId === undefined ? error : new StockError(productId);
+  }
+};
+
+// Modifie la commande et son stock ensemble. Renvoie null si elle n'existe pas.
+export const updateOrder = async (id: string, update: Record<string, unknown>): Promise<any> => {
+  try {
+    return await rpc("update_order", { p_order_id: id, p_update: update });
+  } catch (error) {
+    throw (error as Error).message === "order_cancelled" ? new OrderCancelledError() : error;
+  }
 };
