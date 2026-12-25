@@ -1,7 +1,7 @@
-import { Hono } from "npm:hono";
-import { cors } from "npm:hono/cors";
-import { logger } from "npm:hono/logger";
-import { createClient } from "npm:@supabase/supabase-js";
+import { Hono } from "npm:hono@5.0.5";
+import { cors } from "npm:hono@5.0.5/cors";
+import { logger } from "npm:hono@5.0.5/logger";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import * as kv from "./kv_store.tsx";
 import { belongsTo, buildOrder, buildOrderUpdate, parseCustomer, parseLines, ValidationError } from "./orders.ts";
 import { releaseStock, reserveStock, StockError, updateActiveOrder } from "./stock.ts";
@@ -83,6 +83,10 @@ app.post("/make-server-eb0bde5e/orders", async (c) => {
     }
     return c.json({ order }, 201);
   } catch (error) {
+    // Limite posée par la base, voir supabase/migrations/limit_abuse.sql
+    if (error instanceof Error && error.message === "order_rate_limit") {
+      return c.json({ error: "Too many orders" }, 429);
+    }
     if (error instanceof StockError) return c.json({ error: "insufficient_stock", productId: error.productId }, 409);
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
     return serverError(c, "Order Create Error:", error);
