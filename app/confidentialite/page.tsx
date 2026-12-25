@@ -5,7 +5,7 @@ export default function ConfidentialitePage() {
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <h1 className="text-3xl font-serif font-bold text-stone-900 mb-2">Politique de Confidentialité</h1>
-      <p className="text-sm text-stone-500 mb-8">Ferme des Hirondelles — Dernière mise à jour : [DATE À COMPLÉTER]</p>
+      <p className="text-sm text-stone-500 mb-8">Ferme des Hirondelles — Dernière mise à jour : 25 décembre 2026</p>
 
       <p className="text-stone-700 mb-8">
         La présente Politique de Confidentialité décrit la manière dont la Ferme des Hirondelles collecte, utilise et protège vos données à caractère personnel lorsque vous visitez notre site ou y passez commande. Elle est conforme au <strong>Règlement (UE) 2016/679 (RGPD)</strong> et à la <strong>loi belge du 30 juillet 2018</strong> relative à la protection des données personnelles.
@@ -33,13 +33,14 @@ export default function ConfidentialitePage() {
             <li>Adresse email ;</li>
             <li>Numéro de téléphone ;</li>
             <li>Mot de passe (stocké de manière chiffrée et irréversible) ;</li>
-            <li>Historique des commandes.</li>
+            <li>Historique des commandes ;</li>
+            <li>Adresse postale, uniquement pour les comptes créés avant que ce champ soit retiré du formulaire ;</li>
+            <li>Prénom, note et commentaire si vous laissez un avis : ils sont publiés sur le Site.</li>
           </ul>
           <p className="mt-4"><strong>Données collectées automatiquement :</strong></p>
           <ul className="list-disc ml-6 space-y-1">
             <li>Adresse IP ;</li>
             <li>Type de navigateur et système d'exploitation ;</li>
-            <li>Pages visitées et durée de consultation ;</li>
             <li>Données techniques liées aux cookies (voir section 8).</li>
           </ul>
           <p className="mt-4"><strong>Données de paiement :</strong><br />
@@ -85,11 +86,6 @@ export default function ConfidentialitePage() {
                   <td className="border border-stone-200 px-3 py-2">Jusqu'au retrait du consentement</td>
                 </tr>
                 <tr className="bg-stone-50">
-                  <td className="border border-stone-200 px-3 py-2">Statistiques et amélioration du site</td>
-                  <td className="border border-stone-200 px-3 py-2">Intérêt légitime (art. 6.1.f)</td>
-                  <td className="border border-stone-200 px-3 py-2">13 mois maximum</td>
-                </tr>
-                <tr>
                   <td className="border border-stone-200 px-3 py-2">Sécurité (lutte contre la fraude)</td>
                   <td className="border border-stone-200 px-3 py-2">Intérêt légitime (art. 6.1.f)</td>
                   <td className="border border-stone-200 px-3 py-2">12 mois</td>
@@ -107,7 +103,7 @@ export default function ConfidentialitePage() {
             <li><strong>Personnel autorisé</strong> de la Ferme des Hirondelles ;</li>
             <li><strong>Prestataire de paiement</strong> : [À COMPLÉTER] ;</li>
             <li><strong>Hébergeur du site</strong> : Vercel / Supabase ;</li>
-            <li><strong>Prestataire d'envoi d'emails</strong> : Resend ;</li>
+            <li><strong>Prestataire d'envoi d'emails</strong> : Google (Gmail) ;</li>
             <li><strong>Comptable / expert-comptable</strong> dans le cadre des obligations légales ;</li>
             <li><strong>Autorités administratives ou judiciaires</strong> sur réquisition légale.</li>
           </ul>
@@ -116,7 +112,7 @@ export default function ConfidentialitePage() {
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">5. Transferts hors de l'EEE</h2>
-          <p>Nos données sont en principe hébergées au sein de l'Espace Économique Européen. Si certains de nos prestataires devaient transférer des données hors EEE, ce transfert serait encadré par une décision d'adéquation ou des clauses contractuelles types approuvées par la Commission européenne (art. 46 RGPD).</p>
+          <p>Certains de nos prestataires (Vercel, Supabase, Google) sont établis hors de l'Espace Économique Européen ou peuvent y traiter vos données, notamment aux États-Unis. Ces transferts sont encadrés par une décision d'adéquation ou des clauses contractuelles types approuvées par la Commission européenne (art. 46 RGPD).</p>
         </section>
 
         <section>
@@ -151,23 +147,18 @@ export default function ConfidentialitePage() {
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">8. Cookies</h2>
-          <p><strong>Cookies strictement nécessaires</strong> (déposés sans consentement) :</p>
+          <p>Le Site n'utilise que des cookies et un stockage local <strong>strictement nécessaires</strong> ou liés à un choix que vous avez fait :</p>
           <ul className="list-disc ml-6 space-y-1">
-            <li>Cookie de session (panier, connexion) ;</li>
-            <li>Cookie de sécurité ;</li>
-            <li>Cookie de mémorisation de vos préférences cookies.</li>
+            <li>Cookies de connexion à votre compte (Supabase) ;</li>
+            <li>Mémorisation de la langue choisie (12 mois) ;</li>
+            <li>Mémorisation de votre réponse au bandeau cookies.</li>
           </ul>
-          <p className="mt-4"><strong>Cookies soumis à consentement</strong> (déposés uniquement avec votre accord préalable) :</p>
-          <ul className="list-disc ml-6 space-y-1">
-            <li>Cookies de mesure d'audience [À COMPLÉTER si applicable] ;</li>
-            <li>Cookies de réseaux sociaux [le cas échéant].</li>
-          </ul>
-          <p className="mt-4">Vous pouvez à tout moment modifier vos préférences via le bandeau de gestion des cookies présent sur le site, ou via les paramètres de votre navigateur. La durée de vie maximale des cookies déposés est de <strong>13 mois</strong>.</p>
+          <p className="mt-4">Il n'utilise <strong>aucun cookie de mesure d'audience, de publicité ou de réseau social</strong>. Si cela devait changer, votre accord serait demandé au préalable. Vous pouvez effacer ces données à tout moment via les paramètres de votre navigateur.</p>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">9. Sécurité</h2>
-          <p>Nous mettons en œuvre des mesures techniques et organisationnelles appropriées pour protéger vos données : chiffrement des connexions (HTTPS/TLS), hachage des mots de passe (via Supabase, certifié SOC 2 Type II), accès limité aux personnes habilitées, sauvegardes régulières.</p>
+          <p>Nous mettons en œuvre des mesures techniques et organisationnelles appropriées pour protéger vos données : chiffrement des connexions (HTTPS/TLS), hachage des mots de passe (via Supabase, certifié SOC 2 Type II), accès limité aux personnes habilitées.</p>
           <p>En cas de violation de données susceptible d'engendrer un risque pour vos droits et libertés, nous notifierons l'incident à l'APD dans un délai de 72 heures (art. 33 et 34 RGPD).</p>
         </section>
 

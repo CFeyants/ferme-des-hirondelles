@@ -5,7 +5,7 @@ export default function MentionsLegalesPage() {
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <h1 className="text-3xl font-serif font-bold text-stone-900 mb-2">Mentions Légales</h1>
-      <p className="text-sm text-stone-500 mb-8">Ferme des Hirondelles — Dernière mise à jour : [DATE À COMPLÉTER]</p>
+      <p className="text-sm text-stone-500 mb-8">Ferme des Hirondelles — Dernière mise à jour : 25 décembre 2026</p>
 
       <div className="prose prose-stone prose-green max-w-none space-y-10">
 
@@ -28,11 +28,11 @@ export default function MentionsLegalesPage() {
           <h2 className="text-xl font-bold text-stone-900">2. Hébergeur du site</h2>
           <p>
             <strong>Vercel Inc.</strong><br />
-            340 Pine Street, Suite 701, San Francisco, CA 94104, USA<br />
+            440 N Barranca Avenue #4133, Covina, CA 91723, USA<br />
             Site : <a href="https://vercel.com" target="_blank" rel="noreferrer" className="text-green-600 hover:underline">vercel.com</a>
           </p>
           <p className="mt-2">
-            <strong>Supabase Inc.</strong> (base de données)<br />
+            <strong>Supabase Pte. Ltd.</strong> (base de données)<br />
             970 Toa Payoh North #07-04, Singapore 318992<br />
             Site : <a href="https://supabase.com" target="_blank" rel="noreferrer" className="text-green-600 hover:underline">supabase.com</a>
           </p>
@@ -67,8 +67,8 @@ export default function MentionsLegalesPage() {
           <h3 className="text-lg font-semibold text-stone-800 mt-6">4.4. Photographies et images</h3>
           <p>Certaines photographies illustrant les produits peuvent provenir de banques d'images sous licence (notamment Unsplash). Elles sont utilisées dans le respect des conditions de licence applicables et restent la propriété de leurs auteurs respectifs.</p>
 
-          <h3 className="text-lg font-semibold text-stone-800 mt-6">4.5. Marques</h3>
-          <p>La dénomination « Ferme des Hirondelles », son logo et tout signe distinctif associé constituent des marques [déposées / non déposées : à préciser] de la Ferme des Hirondelles. Toute utilisation non autorisée est interdite et peut faire l'objet de poursuites.</p>
+          <h3 className="text-lg font-semibold text-stone-800 mt-6">4.5. Nom et logo</h3>
+          <p>La dénomination « Ferme des Hirondelles », son logo et tout signe distinctif associé ne peuvent être utilisés sans l'autorisation de la Ferme des Hirondelles.</p>
 
           <h3 className="text-lg font-semibold text-stone-800 mt-6">4.6. Liens hypertextes</h3>
           <p>La création de liens hypertextes pointant vers le Site est autorisée à condition qu'ils ne soient pas utilisés à des fins commerciales, qu'ils ne portent pas atteinte à l'image de la Ferme des Hirondelles, et que la source soit clairement identifiée.</p>
@@ -91,7 +91,7 @@ export default function MentionsLegalesPage() {
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">7. Droit applicable et juridiction</h2>
-          <p>Les présentes mentions légales sont régies par le <strong>droit belge</strong>. Tout litige relatif à leur interprétation ou exécution relève de la compétence exclusive des tribunaux de l'arrondissement judiciaire de Bruxelles.</p>
+          <p>Les présentes mentions légales sont régies par le <strong>droit belge</strong>. Tout litige relatif à leur interprétation ou exécution est porté devant le tribunal désigné par la loi.</p>
         </section>
 
         <section>
