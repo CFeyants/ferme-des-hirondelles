@@ -1,10 +1,10 @@
-import { CartItem } from '@/data'
+import { OrderItem } from '@/data'
 import { translations } from '@/lib/i18n/translations'
 
 interface OrderEmailData {
   id: string
   customerName: string
-  items: CartItem[]
+  items: OrderItem[]
   total: number
   deposit: number
   pickupDate: string

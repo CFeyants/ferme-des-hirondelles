@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useStore } from '@/context/StoreContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useRouter } from 'next/navigation'
-import { Order, CartItem } from '@/data'
+import { Order, OrderItem } from '@/data'
 import { fetchOrders as fetchOrdersFromServer } from '@/lib/orders'
 import { Button } from '@/components/ui/button'
 import { Loader2, RefreshCw, ShoppingBasket, AlertTriangle } from 'lucide-react'
@@ -52,13 +52,13 @@ export default function MonComptePage() {
     fetchOrders()
   }, [user])
 
-  const canReorder = (items: CartItem[]) =>
+  const canReorder = (items: OrderItem[]) =>
     items.every(item => {
       const product = products.find(p => p.id === item.id)
       return product && product.inStock && product.stockQuantity > 0
     })
 
-  const handleReorder = (items: CartItem[]) => {
+  const handleReorder = (items: OrderItem[]) => {
     clearCart()
     items.forEach(item => {
       const product = products.find(p => p.id === item.id)

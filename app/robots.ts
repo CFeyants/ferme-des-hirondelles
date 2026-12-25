@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin/', '/paiement/', '/confirmation/', '/api/'],
+      disallow: ['/paiement/', '/confirmation/', '/api/'],
     },
     sitemap: 'https://cedstudiolab.com/sitemap.xml',
   }

@@ -41,6 +41,7 @@
     "node_modules",
     "src",
     "supabase",
+    "admin",
     "E-commerce Site for Farm"
   ]
 }
