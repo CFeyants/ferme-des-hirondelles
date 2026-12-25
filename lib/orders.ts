@@ -18,6 +18,8 @@ export class InsufficientStockError extends Error {
   }
 }
 
+export class TooManyOrdersError extends Error {}
+
 // Le serveur identifie l'appelant par sa session, jamais par la clé publique du site
 async function request(init: { method?: string; body?: unknown } = {}) {
   const { data: { session } } = await createClient().auth.getSession()
@@ -32,6 +34,7 @@ async function request(init: { method?: string; body?: unknown } = {}) {
     const { productId } = await response.json()
     throw new InsufficientStockError(productId)
   }
+  if (response.status === 429) throw new TooManyOrdersError()
   if (!response.ok) throw new Error(`Orders request failed (${response.status})`)
   return response.json()
 }

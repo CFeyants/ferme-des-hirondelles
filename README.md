@@ -55,11 +55,11 @@ baisserait deux fois. Repasser en `caisse` suspend aussitôt les envois ; ceux d
 4. Activer les extensions `pg_cron` et `pg_net`, puis planifier la lecture :
 
        SELECT cron.schedule('till-sync', '*/2 * * * *', $$
-         SELECT net.http_post('https://<projet>.supabase.co/functions/v1/make-server-eb0bde5e/till-sync?key=<TILL_SYNC_KEY>',
-           headers := '{"Authorization": "Bearer <clé publique>"}') $$);
+         SELECT net.http_post('https://<projet>.supabase.co/functions/v1/make-server-eb0bde5e/till-sync?key=<TILL_SYNC_KEY>') $$);
 
 5. Facultatif, pour une mise à jour immédiate : notification Loyverse `inventory_levels.update` vers la même adresse.
-   Loyverse n'envoie pas de clé Supabase : la vérification JWT de la fonction doit alors être désactivée.
+
+Cette adresse vérifie elle-même `TILL_SYNC_KEY` : la vérification JWT de Supabase doit être désactivée pour la fonction.
 
 ### Surveiller
 

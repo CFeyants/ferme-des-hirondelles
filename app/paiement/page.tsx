@@ -14,7 +14,7 @@ import { CreditCard, Landmark } from 'lucide-react'
 import { isShopOpen } from '@/data'
 import { localizeProduct } from '@/lib/products'
 import { createClient } from '@/lib/supabase/client'
-import { createOrder, InsufficientStockError } from '@/lib/orders'
+import { createOrder, InsufficientStockError, TooManyOrdersError } from '@/lib/orders'
 import { generateOrderConfirmationEmail } from '@/lib/emails/orderConfirmation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLanguage } from '@/context/LanguageContext'
@@ -117,6 +117,8 @@ export default function CheckoutPage() {
         const item = cart.find(i => i.id === error.productId)
         toast.error(t('checkout.stockError').replace('{product}', item ? localizeProduct(item, locale).name : ''))
         refreshProducts()
+      } else if (error instanceof TooManyOrdersError) {
+        toast.error(t('checkout.tooManyOrders'))
       } else {
         toast.error(t('checkout.error'))
       }

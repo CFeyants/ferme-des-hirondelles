@@ -1,7 +1,7 @@
-import { Hono } from "npm:hono";
-import { cors } from "npm:hono/cors";
-import { logger } from "npm:hono/logger";
-import { createClient } from "npm:@supabase/supabase-js";
+import { Hono } from "npm:hono@5.0.5";
+import { cors } from "npm:hono@5.0.5/cors";
+import { logger } from "npm:hono@5.0.5/logger";
+import { supabase } from "./client.ts";
 import * as kv from "./kv_store.tsx";
 import { belongsTo, buildOrder, buildOrderUpdate, parseCustomer, parseLines, ValidationError } from "./orders.ts";
 import { syncTill, tillApi } from "./loyverse.ts";
@@ -27,13 +27,11 @@ const assuranceLevel = (token: string): string | undefined => {
 
 // Identifie l'appelant à partir de sa session. La clé publique du site n'est pas
 // une session : elle donne null.
+// Chaque route doit appeler getCaller elle-même : la vérification automatique de Supabase
+// (« Verify JWT ») sera désactivée, car elle ne comprend pas les nouvelles clés.
 const getCaller = async (c: any): Promise<Caller | null> => {
   const token = (c.req.header("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL") || "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
-  );
   const { data: { user }, error } = await supabase.auth.getUser(token);
   if (error || !user?.email || !user.email_confirmed_at) return null;
   const email = user.email.toLowerCase();
@@ -78,6 +76,10 @@ app.post("/make-server-eb0bde5e/orders", async (c) => {
     await createOrder(order);
     return c.json({ order }, 201);
   } catch (error) {
+    // Limite posée par la base, voir supabase/migrations/limit_abuse.sql
+    if (error instanceof Error && error.message === "order_rate_limit") {
+      return c.json({ error: "Too many orders" }, 429);
+    }
     if (error instanceof StockError) return c.json({ error: "insufficient_stock", productId: error.productId }, 409);
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
     return serverError(c, "Order Create Error:", error);

@@ -115,6 +115,7 @@ export const translations = {
       checkout: 'Passer commande',
     },
     checkout: {
+      tooManyOrders: 'Vous avez passé trop de commandes en peu de temps. Réessayez demain ou contactez la ferme.',
       stockError: 'Stock insuffisant pour « {product} ». Réduisez la quantité ou retirez ce produit du panier.',
       title: 'Finaliser ma commande',
       coordinates: 'Coordonnées',
@@ -520,6 +521,7 @@ export const translations = {
       checkout: 'Bestelling plaatsen',
     },
     checkout: {
+      tooManyOrders: 'U hebt in korte tijd te veel bestellingen geplaatst. Probeer het morgen opnieuw of neem contact op met de boerderij.',
       stockError: 'Onvoldoende voorraad voor "{product}". Verlaag de hoeveelheid of verwijder dit product uit uw mandje.',
       title: 'Bestelling afronden',
       coordinates: 'Contactgegevens',
@@ -1063,6 +1065,7 @@ export const translations = {
       checkout: 'Place order',
     },
     checkout: {
+      tooManyOrders: 'You have placed too many orders in a short time. Try again tomorrow or contact the farm.',
       stockError: 'Not enough stock for "{product}". Reduce the quantity or remove this product from your cart.',
       title: 'Complete my order',
       coordinates: 'Contact Details',
