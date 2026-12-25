@@ -12,8 +12,9 @@ import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
 import { CreditCard, Landmark } from 'lucide-react'
 import { isShopOpen } from '@/data'
+import { localizeProduct } from '@/lib/products'
 import { createClient } from '@/lib/supabase/client'
-import { createOrder } from '@/lib/orders'
+import { createOrder, InsufficientStockError, TooManyOrdersError } from '@/lib/orders'
 import { generateOrderConfirmationEmail } from '@/lib/emails/orderConfirmation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLanguage } from '@/context/LanguageContext'
@@ -28,7 +29,7 @@ interface CheckoutForm {
 }
 
 export default function CheckoutPage() {
-  const { cart, cartTotal, addOrder, clearCart, setLastOrder } = useStore()
+  const { cart, cartTotal, refreshProducts, clearCart, setLastOrder } = useStore()
   const router = useRouter()
   const { t, locale } = useLanguage()
   const shopStatus = isShopOpen()
@@ -94,9 +95,9 @@ export default function CheckoutPage() {
         paymentMethod: data.paymentMethod,
       })
 
-      addOrder(newOrder)
       setLastOrder(newOrder)
       clearCart()
+      refreshProducts()
 
       // Envoi email de confirmation
       await fetch('/api/send-email', {
@@ -112,7 +113,15 @@ export default function CheckoutPage() {
       toast.success(t('checkout.pay'))
       router.push('/confirmation')
     } catch (error) {
-      toast.error(t('checkout.error'))
+      if (error instanceof InsufficientStockError) {
+        const item = cart.find(i => i.id === error.productId)
+        toast.error(t('checkout.stockError').replace('{product}', item ? localizeProduct(item, locale).name : ''))
+        refreshProducts()
+      } else if (error instanceof TooManyOrdersError) {
+        toast.error(t('checkout.tooManyOrders'))
+      } else {
+        toast.error(t('checkout.error'))
+      }
     } finally {
       setIsProcessing(false)
     }

@@ -7,19 +7,20 @@ import { ProductCard } from '@/components/shop/ProductCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Category } from '@/data'
+import { localizeProduct } from '@/lib/products'
 import { Search } from 'lucide-react'
 import { OrderCountdown } from '@/components/shop/OrderCountdown'
 
 export default function ShopPage() {
-  const { products } = useStore()
-  const { t } = useLanguage()
+  const { products, productsStatus, refreshProducts } = useStore()
+  const { t, locale } = useLanguage()
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all')
   const [searchQuery, setSearchQuery] = useState('')
 
   const filteredProducts = products.filter(product => {
     const matchesCategory = activeCategory === 'all' || product.category === activeCategory
-    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.description.toLowerCase().includes(searchQuery.toLowerCase())
+    const { name, description } = localizeProduct(product, locale)
+    const matchesSearch = `${name} ${description}`.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
   })
 
@@ -58,7 +59,16 @@ export default function ShopPage() {
         ))}
       </div>
 
-      {filteredProducts.length > 0 ? (
+      {productsStatus === 'loading' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" aria-busy="true">
+          {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-96 rounded-lg bg-stone-100 animate-pulse" />)}
+        </div>
+      ) : productsStatus === 'error' ? (
+        <div className="text-center py-20 bg-stone-50 rounded-lg border border-dashed border-stone-200">
+          <p className="text-lg text-stone-500">{t('shop.loadError')}</p>
+          <Button variant="link" onClick={refreshProducts} className="text-green-600">{t('shop.retry')}</Button>
+        </div>
+      ) : filteredProducts.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredProducts.map(product => <ProductCard key={product.id} product={product} />)}
         </div>

@@ -1,14 +1,18 @@
-import { CartItem } from '@/data'
+import { OrderItem } from '@/data'
 import { translations } from '@/lib/i18n/translations'
 
 interface OrderEmailData {
   id: string
   customerName: string
-  items: CartItem[]
+  items: OrderItem[]
   total: number
   deposit: number
   pickupDate: string
 }
+
+// Le nom du client et celui des produits sont du texte libre : ils ne doivent pas devenir du HTML
+const HTML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char])
 
 type Locale = 'fr' | 'nl' | 'en'
 
@@ -19,13 +23,13 @@ export function generateOrderConfirmationEmail(order: OrderEmailData, locale: Lo
 
   const productRows = order.items.map(item => `
     <tr style="border-top:1px solid #eee;">
-      <td style="padding:16px 20px;font-size:15px;color:#333;">${item.name}</td>
+      <td style="padding:16px 20px;font-size:15px;color:#333;">${escapeHtml(item.name)}</td>
       <td style="padding:16px 20px;font-size:15px;color:#333;text-align:center;">${item.quantity}</td>
       <td style="padding:16px 20px;font-size:15px;color:#333;text-align:right;">${(item.price * item.quantity).toFixed(2)} €</td>
     </tr>
   `).join('')
 
-  const greeting = e.greeting.replace('{firstName}', firstName)
+  const greeting = e.greeting.replace('{firstName}', () => escapeHtml(firstName))
 
   return `<!DOCTYPE html>
 <html lang="${locale}">

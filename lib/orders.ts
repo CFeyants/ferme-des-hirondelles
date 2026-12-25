@@ -12,16 +12,29 @@ export interface NewOrder {
   paymentMethod: Order['paymentMethod']
 }
 
+export class InsufficientStockError extends Error {
+  constructor(readonly productId: string) {
+    super(`Insufficient stock for ${productId}`)
+  }
+}
+
+export class TooManyOrdersError extends Error {}
+
 // Le serveur identifie l'appelant par sa session, jamais par la clé publique du site
-async function request(path = '', init: { method?: string; body?: unknown } = {}) {
+async function request(init: { method?: string; body?: unknown } = {}) {
   const { data: { session } } = await createClient().auth.getSession()
   if (!session) throw new Error('Not signed in')
 
-  const response = await fetch(`${ORDERS_URL}${path}`, {
+  const response = await fetch(ORDERS_URL, {
     method: init.method ?? 'GET',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   })
+  if (response.status === 409) {
+    const { productId } = await response.json()
+    throw new InsufficientStockError(productId)
+  }
+  if (response.status === 429) throw new TooManyOrdersError()
   if (!response.ok) throw new Error(`Orders request failed (${response.status})`)
   return response.json()
 }
@@ -31,9 +44,5 @@ export async function fetchOrders(): Promise<Order[]> {
 }
 
 export async function createOrder(order: NewOrder): Promise<Order & { deposit: number }> {
-  return (await request('', { method: 'POST', body: order })).order
-}
-
-export async function saveOrderProgress({ id, status, isPrepared }: Order): Promise<void> {
-  await request(`/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status, isPrepared } })
+  return (await request({ method: 'POST', body: order })).order
 }
