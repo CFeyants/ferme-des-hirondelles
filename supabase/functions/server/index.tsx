@@ -1,7 +1,7 @@
 import { Hono } from "npm:hono@5.0.5";
 import { cors } from "npm:hono@5.0.5/cors";
 import { logger } from "npm:hono@5.0.5/logger";
-import { createClient } from "npm:@supabase/supabase-js@2.121.0";
+import { supabase } from "./client.ts";
 import * as kv from "./kv_store.tsx";
 import { belongsTo, buildOrder, buildOrderUpdate, parseCustomer, parseLines, ValidationError } from "./orders.ts";
 import { releaseStock, reserveStock, StockError, updateActiveOrder } from "./stock.ts";
@@ -26,13 +26,11 @@ const assuranceLevel = (token: string): string | undefined => {
 
 // Identifie l'appelant à partir de sa session. La clé publique du site n'est pas
 // une session : elle donne null.
+// Chaque route doit appeler getCaller elle-même : la vérification automatique de Supabase
+// (« Verify JWT ») sera désactivée, car elle ne comprend pas les nouvelles clés.
 const getCaller = async (c: any): Promise<Caller | null> => {
   const token = (c.req.header("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL") || "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
-  );
   const { data: { user }, error } = await supabase.auth.getUser(token);
   if (error || !user?.email || !user.email_confirmed_at) return null;
   const email = user.email.toLowerCase();

@@ -1,10 +1,5 @@
-import { createClient } from "jsr:@supabase/supabase-js@2.49.8";
+import { supabase } from "./client.ts";
 import type { OrderLine } from "./orders.ts";
-
-const client = () => createClient(
-  Deno.env.get("SUPABASE_URL") || "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
-);
 
 export class StockError extends Error {
   constructor(readonly productId: string) {
@@ -16,7 +11,7 @@ const toItems = (lines: OrderLine[]) => lines.map(({ id, quantity }) => ({ id, q
 
 // Retire les quantités du stock, toutes ou aucune, et renvoie les produits de la base.
 export const reserveStock = async (lines: OrderLine[]): Promise<any[]> => {
-  const { data, error } = await client().rpc("reserve_stock", { p_items: toItems(lines) });
+  const { data, error } = await supabase.rpc("reserve_stock", { p_items: toItems(lines) });
   if (error) {
     const [, productId] = error.message.match(/^insufficient_stock:(.*)$/) ?? [];
     if (productId !== undefined) throw new StockError(productId);
@@ -26,14 +21,14 @@ export const reserveStock = async (lines: OrderLine[]): Promise<any[]> => {
 };
 
 export const releaseStock = async (lines: OrderLine[]): Promise<void> => {
-  const { error } = await client().rpc("release_stock", { p_items: toItems(lines) });
+  const { error } = await supabase.rpc("release_stock", { p_items: toItems(lines) });
   if (error) throw new Error(error.message);
 };
 
 // Enregistre une commande, sauf si elle est déjà annulée. La condition est vérifiée
 // par la base : deux annulations simultanées ne remettent pas le stock deux fois.
 export const updateActiveOrder = async (key: string, order: any): Promise<boolean> => {
-  const { data, error } = await client()
+  const { data, error } = await supabase
     .from("kv_store_eb0bde5e")
     .update({ value: order })
     .eq("key", key)
