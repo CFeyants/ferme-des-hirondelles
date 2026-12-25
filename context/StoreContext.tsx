@@ -4,10 +4,9 @@ import React, { createContext, useContext, useState, ReactNode, useEffect } from
 import { Product, CartItem, Order, PRODUCTS } from '@/data'
 import { toast } from 'sonner'
 import { useLanguage } from '@/context/LanguageContext'
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const SERVER_BASE = `${SUPABASE_URL}/functions/v1/make-server-eb0bde5e`
+import { useAuth } from '@/context/AuthContext'
+import { fetchOrders as fetchOrdersFromServer, saveOrderProgress } from '@/lib/orders'
+import { isAdmin } from '@/utils/admin'
 
 interface StoreContextType {
   products: Product[]
@@ -32,20 +31,18 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined)
 
 export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const { t } = useLanguage()
+  const { user } = useAuth()
+  const canManageOrders = isAdmin(user?.email)
   const [products, setProducts] = useState<Product[]>(PRODUCTS)
   const [orders, setOrders] = useState<Order[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
   const [lastOrder, setLastOrder] = useState<Order | null>(null)
 
+  // Seule l'administration a besoin de la liste complète des commandes
   const fetchOrders = async () => {
+    if (!canManageOrders) { setOrders([]); return }
     try {
-      const response = await fetch(`${SERVER_BASE}/orders`, {
-        headers: { 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
-      })
-      if (response.ok) {
-        const data = await response.json()
-        if (data.orders) setOrders(data.orders)
-      }
+      setOrders(await fetchOrdersFromServer())
     } catch (error) {
       console.error('Failed to fetch orders', error)
     }
@@ -53,7 +50,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     fetchOrders()
-  }, [])
+  }, [canManageOrders])
 
   const addToCart = (product: Product, quantity: number) => {
     setCart(prev => {
@@ -99,11 +96,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const updateOrder = async (updatedOrder: Order) => {
     setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o))
     try {
-      await fetch(`${SERVER_BASE}/kv-store`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` },
-        body: JSON.stringify({ key: `order:${updatedOrder.id}`, value: updatedOrder })
-      })
+      await saveOrderProgress(updatedOrder)
       toast.success(t('toast.orderUpdated'))
     } catch (error) {
       console.error('Failed to update order', error)

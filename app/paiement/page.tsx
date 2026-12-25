@@ -13,14 +13,10 @@ import { toast } from 'sonner'
 import { CreditCard, Landmark } from 'lucide-react'
 import { isShopOpen } from '@/data'
 import { createClient } from '@/lib/supabase/client'
+import { createOrder } from '@/lib/orders'
 import { generateOrderConfirmationEmail } from '@/lib/emails/orderConfirmation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLanguage } from '@/context/LanguageContext'
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-
-const generateId = () => Math.random().toString(36).substr(2, 9)
 
 interface CheckoutForm {
   firstName: string
@@ -89,29 +85,14 @@ export default function CheckoutPage() {
     setCancellationError(false)
     setIsProcessing(true)
     try {
-      const orderId = `CMD-${generateId().toUpperCase()}`
-      const newOrder = {
-        id: orderId,
+      const newOrder = await createOrder({
         customerName: `${data.firstName} ${data.lastName}`,
         customerEmail: data.email,
         customerPhone: data.phone,
-        items: [...cart],
-        total: cartTotal,
-        deposit: depositAmount,
-        remainingBalance,
-        status: 'pending' as const,
+        items: cart,
         pickupDate: data.pickupDay,
         paymentMethod: data.paymentMethod,
-        createdAt: new Date().toISOString()
-      }
-
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/make-server-eb0bde5e/kv-store`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` },
-        body: JSON.stringify({ key: `order:${orderId}`, value: newOrder })
       })
-
-      if (!response.ok) throw new Error('Failed to save order')
 
       addOrder(newOrder)
       setLastOrder(newOrder)
@@ -123,7 +104,7 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: data.email,
-          subject: t('email.subject').replace('#{id}', orderId),
+          subject: t('email.subject').replace('#{id}', newOrder.id),
           html: generateOrderConfirmationEmail(newOrder, locale as 'fr' | 'nl' | 'en')
         })
       })

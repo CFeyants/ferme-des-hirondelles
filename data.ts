@@ -20,11 +20,14 @@ export interface CartItem extends Product {
 
 export interface Order {
   id: string;
+  userId?: string; // absent sur les anciennes commandes
   customerName: string;
   customerEmail: string;
   customerPhone?: string;
   items: CartItem[];
   total: number;
+  deposit?: number;
+  remainingBalance?: number;
   status: "pending" | "confirmed" | "picked_up" | "cancelled";
   pickupDate: string; // "vendredi" or "samedi"
   paymentMethod: "card" | "transfer" | "wero";
