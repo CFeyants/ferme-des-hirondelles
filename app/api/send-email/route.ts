@@ -6,6 +6,8 @@ const ADMIN_EMAILS = ['cedricfeyants@gmail.com', 'francoisderidder1995@gmail.com
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
+  disableFileAccess: true,
+  disableUrlAccess: true,
   auth: {
     user: process.env.GMAIL_USER,
     pass: process.env.GMAIL_APP_PASSWORD,
@@ -24,7 +26,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { to, subject, html, text } = body
 
-    if (!to || !subject || (!html && !text)) {
+    const isText = (value: unknown) => typeof value === 'string' && value !== ''
+    if (!isText(to) || !isText(subject) || !(isText(html) || isText(text))) {
       return NextResponse.json({ error: 'Missing required fields: to, subject, html/text' }, { status: 400 })
     }
 
