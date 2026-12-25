@@ -14,7 +14,7 @@
 | Site | Dossier | Pour qui |
 | --- | --- | --- |
 | Boutique | racine du dépôt | les clients |
-| Gestion | `admin/` | le fermier et Cedric : commandes, produits, newsletter |
+| Gestion | `admin/` | le fermier et Cedric : commandes, ventes, produits, newsletter |
 
 Ce sont deux projets Vercel reliés à ce même dépôt. Celui de la gestion a `admin` comme « Root Directory ».
 Les deux utilisent la même base Supabase.

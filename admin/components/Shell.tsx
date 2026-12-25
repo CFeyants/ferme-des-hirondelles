@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ClipboardList, LogOut, Mail, Package } from 'lucide-react'
+import { ChartColumn, ClipboardList, LogOut, Mail, Package } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 const PAGES = [
   { href: '/', label: 'Commandes', icon: ClipboardList },
+  { href: '/ventes', label: 'Ventes', icon: ChartColumn },
   { href: '/produits', label: 'Produits', icon: Package },
   { href: '/newsletter', label: 'Newsletter', icon: Mail },
 ]
