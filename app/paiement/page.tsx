@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useStore } from '@/context/StoreContext'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -109,7 +110,7 @@ export default function CheckoutPage() {
         })
       })
 
-      toast.success(t('checkout.pay'))
+      toast.success(t('confirmation.subtitle'))
       router.push('/confirmation')
     } catch (error) {
       toast.error(t('checkout.error'))
@@ -213,7 +214,9 @@ export default function CheckoutPage() {
                   className="mt-0.5"
                 />
                 <label htmlFor="acceptCancellation" className="text-sm text-stone-700 cursor-pointer">
-                  {t('checkout.acceptCancellation')}
+                  {t('checkout.acceptTerms')}{' '}
+                  <Link href="/cgv" target="_blank" className="text-green-700 font-medium underline">{t('footer.cgv')}</Link>
+                  {' '}{t('checkout.acceptCancellation')}
                 </label>
               </div>
               {cancellationError && (
@@ -240,7 +243,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between items-center text-green-700 font-bold bg-green-50 p-2 rounded"><span>{t('checkout.depositAmount')}</span><span>{depositAmount.toFixed(2)}€</span></div>
               <div className="flex justify-between items-center text-stone-500 text-sm"><span>{t('checkout.balanceDue')}</span><span>{remainingBalance.toFixed(2)}€</span></div>
             </div>
-            <Button form="checkout-form" type="submit" className="w-full bg-green-700 hover:bg-green-800 py-6 text-lg" disabled={isProcessing}>
+            <Button form="checkout-form" type="submit" className="w-full bg-green-700 hover:bg-green-800 h-auto whitespace-normal py-4 text-base" disabled={isProcessing}>
               {isProcessing ? t('checkout.processing') : `${t('checkout.pay')} (${depositAmount.toFixed(2)}€)`}
             </Button>
           </div>
