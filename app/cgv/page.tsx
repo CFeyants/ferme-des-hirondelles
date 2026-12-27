@@ -5,7 +5,7 @@ export default function CGVPage() {
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <h1 className="text-3xl font-serif font-bold text-stone-900 mb-2">Conditions Générales de Vente</h1>
-      <p className="text-sm text-stone-500 mb-8">Ferme des Hirondelles — Dernière mise à jour : [DATE À COMPLÉTER]</p>
+      <p className="text-sm text-stone-500 mb-8">Ferme des Hirondelles — Dernière mise à jour : 25 décembre 2026</p>
 
       <div className="prose prose-stone prose-green max-w-none space-y-10">
 
@@ -51,7 +51,7 @@ export default function CGVPage() {
             <li>Sélection des produits dans la boutique en ligne ;</li>
             <li>Validation du panier ;</li>
             <li>Identification du Client (création ou connexion à un compte) ;</li>
-            <li>Choix du mode de paiement et règlement ;</li>
+            <li>Choix du mode de paiement et règlement de l'acompte ;</li>
             <li>Confirmation de la commande par email.</li>
           </ul>
           <p>La confirmation par email vaut acceptation de la commande par le Vendeur, sous réserve de disponibilité effective des produits. En cas d'indisponibilité d'un produit après validation, le Vendeur en informera le Client dans les meilleurs délais et procédera au remboursement ou proposera un équivalent.</p>
@@ -70,50 +70,49 @@ export default function CGVPage() {
             <li>Virement bancaire ;</li>
             <li>Wero (paiement instantané européen).</li>
           </ul>
-          <p>Le paiement est exigible à la commande. La commande n'est définitivement enregistrée et préparée qu'après réception effective du paiement. En cas de virement, le Client doit veiller à ce que le paiement soit reçu avant la clôture des commandes (jeudi 23h59).</p>
+          <p>Un <strong>acompte</strong> est exigible à la commande : 10 € par tranche entamée de 50 € d'achat, sans dépasser le total de la commande. Le <strong>solde</strong>, ajusté au poids réel des produits, est payé à la ferme lors du retrait.</p>
+          <p>La commande n'est préparée qu'après réception effective de l'acompte. En cas de virement, le Client doit veiller à ce que l'acompte soit reçu avant la clôture des commandes (jeudi 23h59).</p>
           <p>Les transactions par carte bancaire sont sécurisées par le prestataire de paiement [À COMPLÉTER]. Le Vendeur n'a accès à aucune donnée de paiement sensible.</p>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-stone-900">8. Retrait (Click &amp; Collect)</h2>
+          <h2 className="text-xl font-bold text-stone-900">8. Retrait (Click &amp; Collect) et annulation</h2>
           <p>Les commandes sont à retirer <strong>exclusivement</strong> à la Ferme des Hirondelles, 33 rue du Moulin, 1950 Crainhem :</p>
           <ul className="list-disc ml-6 space-y-1">
             <li><strong>Vendredi de 16h00 à 19h00</strong></li>
             <li><strong>Samedi de 10h00 à 17h30</strong></li>
           </ul>
           <p>Aucune livraison à domicile n'est proposée. Toute commande non retirée à la fin du créneau du samedi pourra, après contact infructueux, être considérée comme abandonnée. Les denrées périssables ne pourront être restituées ni remboursées en cas de non-retrait.</p>
+          <p><strong>Annulation :</strong> toute annulation se fait directement à la ferme. L'acompte y est remboursé sur place. Aucune annulation n'est traitée en ligne. Cette règle ne limite pas le droit de rétractation décrit à l'article 9.</p>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-stone-900">9. Absence de droit de rétractation</h2>
-          <p>Conformément à <strong>l'article VI.53 du Code de droit économique belge</strong> (transposant la Directive 2011/83/UE), le droit de rétractation prévu pour les contrats à distance ne s'applique <strong>pas</strong> :</p>
-          <ul className="list-disc ml-6 space-y-1">
-            <li>aux biens susceptibles de se détériorer ou de se périmer rapidement (denrées alimentaires fraîches, viandes, fruits, légumes) ;</li>
-            <li>aux biens confectionnés selon les spécifications du Client ;</li>
-            <li>aux biens scellés et descellés après livraison, ne pouvant être renvoyés pour des raisons d'hygiène.</li>
-          </ul>
-          <p>L'ensemble des produits proposés relevant de ces catégories, <strong>aucun droit de rétractation ne pourra être exercé</strong> sur les commandes passées via le Site.</p>
+          <h2 className="text-xl font-bold text-stone-900">9. Droit de rétractation</h2>
+          <p><strong>Produits frais :</strong> conformément à <strong>l'article VI.53 du Code de droit économique belge</strong>, le Client ne dispose pas d'un droit de rétractation pour les biens susceptibles de se détériorer ou de se périmer rapidement (viandes, œufs, fruits et légumes frais).</p>
+          <p><strong>Autres produits :</strong> pour les produits qui ne se périment pas rapidement, par exemple les conserves en bocal, le Client peut se rétracter sans motif dans les <strong>14 jours</strong> suivant le retrait. Il en informe le Vendeur par une déclaration claire, aux coordonnées de l'article 1, puis rapporte les produits dans les 14 jours. Le Vendeur rembourse dans les 14 jours suivant cette déclaration, et peut attendre d'avoir récupéré les produits.</p>
+          <p>Le droit de rétractation ne s'applique pas aux produits scellés ouverts après le retrait, qui ne peuvent être repris pour des raisons d'hygiène.</p>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">10. Conformité, qualité et réclamations</h2>
           <p>Le Vendeur s'engage à livrer des produits frais, sains et conformes à la commande, dans le respect des normes sanitaires belges et européennes (AFSCA, Règlement (CE) n° 178/2002, Règlement (CE) n° 852/2004).</p>
-          <p>Toute réclamation doit être formulée :</p>
+          <p>Les produits étant périssables, nous conseillons au Client de signaler tout problème :</p>
           <ul className="list-disc ml-6 space-y-1">
             <li>de préférence <strong>immédiatement lors du retrait</strong> en présence du Vendeur ;</li>
-            <li>ou par email à [À COMPLÉTER] dans un délai maximal de <strong>24 heures</strong> suivant le retrait, avec photographies si possible.</li>
+            <li>ou par email à [À COMPLÉTER] si possible dans les <strong>24 heures</strong> suivant le retrait, avec des photographies.</li>
           </ul>
+          <p>Ce délai est un conseil : le dépasser ne prive le Client d'aucun de ses droits légaux.</p>
           <p>En cas de réclamation justifiée, le Vendeur procédera au remplacement du produit ou au remboursement intégral.</p>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">11. Garantie légale de conformité</h2>
-          <p>Conformément aux articles 1649bis et suivants du Code civil belge, le Client bénéficie de la garantie légale de conformité. Compte tenu de la nature périssable des produits, cette garantie s'exerce concrètement par les mécanismes décrits à l'article 10 ci-dessus.</p>
+          <p>Conformément aux articles 1649bis et suivants du Code civil belge, le Client bénéficie de la garantie légale de conformité pendant deux ans. Pour les produits périssables, elle s'apprécie en tenant compte de leur durée normale de conservation. Rien dans les présentes CGV ne limite cette garantie.</p>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">12. Responsabilité</h2>
-          <p>Le Vendeur ne pourra être tenu responsable des dommages résultant d'une mauvaise conservation des produits après retrait, d'une utilisation non conforme, d'allergies non signalées, ou de cas de force majeure. La responsabilité du Vendeur est en tout état de cause limitée au montant de la commande concernée.</p>
+          <p>Le Vendeur ne pourra être tenu responsable des dommages résultant d'une mauvaise conservation des produits après retrait, d'une utilisation non conforme ou d'un cas de force majeure. Cette clause ne limite pas sa responsabilité en cas de faute lourde, de dol, de dommage corporel ou d'inexécution de ses obligations principales, ni aucun autre droit que la loi reconnaît au Client.</p>
         </section>
 
         <section>
@@ -136,12 +135,11 @@ export default function CGVPage() {
             Email : <a href="mailto:contact@mediationconsommateur.be" className="text-green-600 hover:underline">contact@mediationconsommateur.be</a><br />
             Site : <a href="https://mediationconsommateur.be" target="_blank" rel="noreferrer" className="text-green-600 hover:underline">mediationconsommateur.be</a>
           </p>
-          <p>Le Client peut également utiliser la plateforme européenne de Règlement en Ligne des Litiges (RLL) : <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noreferrer" className="text-green-600 hover:underline">ec.europa.eu/consumers/odr</a></p>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">16. Droit applicable et juridiction compétente</h2>
-          <p>Les présentes CGV sont régies par le <strong>droit belge</strong>. À défaut de résolution amiable, tout litige sera de la compétence exclusive des <strong>tribunaux de l'arrondissement judiciaire de Bruxelles</strong>.</p>
+          <p>Les présentes CGV sont régies par le <strong>droit belge</strong>. À défaut de résolution amiable, tout litige est porté devant le tribunal désigné par la loi.</p>
         </section>
 
         <section>

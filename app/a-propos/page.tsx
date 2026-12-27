@@ -10,18 +10,6 @@ import { TestimonialsColumn, type Testimonial } from '@/components/ui/testimonia
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/context/LanguageContext'
 
-const PLACEHOLDER_TESTIMONIALS: Testimonial[] = [
-  { text: "Des poulets comme on n'en trouve plus ! Chair tendre, goût d'antan. On reviendra chaque semaine.", image: "https://randomuser.me/api/portraits/women/12.jpg", name: "Sophie V.", role: "Cliente fidèle" },
-  { text: "La qualité est au rendez-vous chaque semaine. Je recommande vivement la Ferme des Hirondelles !", image: "https://randomuser.me/api/portraits/men/14.jpg", name: "Pierre D.", role: "Client depuis 6 mois" },
-  { text: "Enfin une ferme locale où l'on peut faire confiance. Produits frais, traçabilité totale.", image: "https://randomuser.me/api/portraits/women/22.jpg", name: "Marie L.", role: "Cliente de la ferme" },
-  { text: "Le colis porc est parfait pour remplir le congélateur. Excellent rapport qualité/prix !", image: "https://randomuser.me/api/portraits/men/33.jpg", name: "François M.", role: "Client de la ferme" },
-  { text: "Les légumes sont d'une fraîcheur incomparable. Une adresse à ne plus lâcher, c'est certain.", image: "https://randomuser.me/api/portraits/women/44.jpg", name: "Isabelle B.", role: "Cliente fidèle" },
-  { text: "Service impeccable et produits authentiques. Merci pour votre passion et votre dévouement !", image: "https://randomuser.me/api/portraits/men/55.jpg", name: "Thomas R.", role: "Client de la ferme" },
-  { text: "Je commande depuis plusieurs mois, jamais déçu. La viande de porc est vraiment d'exception.", image: "https://randomuser.me/api/portraits/women/66.jpg", name: "Julie C.", role: "Cliente depuis 4 mois" },
-  { text: "Le système click & collect est super pratique. Et les poulets… un vrai délice !", image: "https://randomuser.me/api/portraits/men/77.jpg", name: "Antoine H.", role: "Client de la ferme" },
-  { text: "On sent vraiment la différence avec les produits du supermarché. Bravo et merci !", image: "https://randomuser.me/api/portraits/women/88.jpg", name: "Nathalie P.", role: "Cliente fidèle" },
-]
-
 function StarRating({ value, onChange }: { value: number; onChange?: (v: number) => void }) {
   const [hovered, setHovered] = useState(0)
   return (
@@ -58,7 +46,7 @@ const VALUES = [
 
 export default function AboutPage() {
   const { t } = useLanguage()
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(PLACEHOLDER_TESTIMONIALS)
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
   const [name, setName] = useState('')
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
@@ -70,7 +58,7 @@ export default function AboutPage() {
     const supabase = createClient()
     supabase.from('reviews').select('*').order('created_at', { ascending: false }).then(({ data }) => {
       if (data && data.length > 0) {
-        setTestimonials([...data.map(supabaseReviewToTestimonial), ...PLACEHOLDER_TESTIMONIALS])
+        setTestimonials(data.map(supabaseReviewToTestimonial))
       }
     })
   }, [])
@@ -262,6 +250,7 @@ export default function AboutPage() {
       </section>
 
       {/* Testimonials */}
+      {testimonials.length > 0 && (
       <section className="bg-white py-20">
         <div className="container mx-auto px-4">
           <motion.div
@@ -284,6 +273,7 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Review form */}
       <section className="container mx-auto px-4 py-16 max-w-2xl">

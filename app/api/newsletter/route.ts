@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { SIGNUPS_OPEN } from '@/lib/launch'
 
 // In-memory rate limiter: max 5 requests per IP per 10 minutes
 const rateLimitStore = new Map<string, number[]>()
@@ -15,6 +16,10 @@ function isRateLimited(ip: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  if (!SIGNUPS_OPEN) {
+    return NextResponse.json({ error: 'signups_closed' }, { status: 403 })
+  }
+
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
 
   if (isRateLimited(ip)) {
