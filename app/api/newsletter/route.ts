@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { SIGNUPS_OPEN } from '@/lib/launch'
 
 // In-memory rate limiter: max 5 requests per IP per 10 minutes
 const rateLimitStore = new Map<string, number[]>()
@@ -15,15 +16,19 @@ function isRateLimited(ip: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  if (!SIGNUPS_OPEN) {
+    return NextResponse.json({ error: 'signups_closed' }, { status: 403 })
+  }
+
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
 
   if (isRateLimited(ip)) {
     return NextResponse.json({ error: 'too_many_requests' }, { status: 429 })
   }
 
-  const { email, locale } = await req.json()
+  const { email, locale } = (await req.json().catch(() => null)) ?? {}
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: 'invalid_email' }, { status: 400 })
   }
 
@@ -37,6 +42,10 @@ export async function POST(req: NextRequest) {
   if (error) {
     if (error.code === '23505') {
       return NextResponse.json({ error: 'already_subscribed' }, { status: 409 })
+    }
+    // Limite posée par la base, voir supabase/migrations/limit_abuse.sql
+    if (error.message === 'newsletter_rate_limit') {
+      return NextResponse.json({ error: 'too_many_requests' }, { status: 429 })
     }
     return NextResponse.json({ error: 'server_error' }, { status: 500 })
   }

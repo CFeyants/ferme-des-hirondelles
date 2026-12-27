@@ -7,6 +7,7 @@ import * as z from 'zod'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/context/LanguageContext'
+import { SIGNUPS_OPEN } from '@/lib/launch'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,7 +19,6 @@ import { Loader2, Check } from 'lucide-react'
 const registerSchema = z.object({
   firstName: z.string().min(2),
   lastName: z.string().min(2),
-  address: z.string().min(5),
   phone: z.string().min(10),
   email: z.string().email(),
   password: z.string().min(8).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/),
@@ -55,7 +55,7 @@ export default function RegisterPage() {
         password: data.password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: { first_name: data.firstName, last_name: data.lastName, address: data.address, phone: data.phone }
+          data: { first_name: data.firstName, last_name: data.lastName, phone: data.phone }
         }
       })
       if (authError) throw authError
@@ -74,6 +74,22 @@ export default function RegisterPage() {
       {text}
     </div>
   )
+
+  if (!SIGNUPS_OPEN) {
+    return (
+      <div className="container mx-auto px-4 py-12 flex justify-center items-center min-h-[60vh]">
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <CardTitle className="text-2xl font-serif font-bold">{t('auth.register.closed')}</CardTitle>
+            <CardDescription>{t('auth.register.closedDesc')}</CardDescription>
+          </CardHeader>
+          <CardFooter className="justify-center">
+            <Link href="/auth/login"><Button variant="outline">{t('auth.register.backToLogin')}</Button></Link>
+          </CardFooter>
+        </Card>
+      </div>
+    )
+  }
 
   if (success) {
     return (
@@ -113,10 +129,6 @@ export default function RegisterPage() {
                 <Label htmlFor="lastName">{t('auth.register.lastName')}</Label>
                 <Input id="lastName" placeholder="Dupont" {...register('lastName')} className={errors.lastName ? 'border-red-500' : ''} />
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="address">{t('auth.register.address')}</Label>
-              <Input id="address" placeholder="10 rue de la Ferme, 1000 Bruxelles" {...register('address')} className={errors.address ? 'border-red-500' : ''} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">{t('auth.register.phone')}</Label>

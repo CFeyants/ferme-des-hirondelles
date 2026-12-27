@@ -7,6 +7,7 @@ import * as z from 'zod'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { safePath } from '@/lib/safePath'
 import { useLanguage } from '@/context/LanguageContext'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,7 +25,7 @@ type LoginFormData = z.infer<typeof loginSchema>
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const from = searchParams.get('from') ?? '/boutique'
+  const from = safePath(searchParams.get('from'), '/boutique')
   const { t } = useLanguage()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)

@@ -10,17 +10,17 @@ interface Review {
 }
 
 const ROW1: Review[] = [
-  { name: 'Véronique Brusselman', text: "Beau choix et fraîcheur assurée !" },
-  { name: 'Charline Degavre', text: "Un réel délice! En plus d'un service super agréable! Nous recommandons sans hésiter!!" },
-  { name: 'Claudine Vande Wal Schmidt', text: "Top, personnes charmantes et beau projet" },
-  { name: 'Cécile De Maeyer Pastorek', text: "Produits de saison frais et délicieux. On retrouve le goût authentique des aliments qui sont cultivés de manière naturelle. Et quel bonheur d'acheter directement au producteur dans une charmante Ferme 😍" },
+  { name: 'Véronique B.', text: "Beau choix et fraîcheur assurée !" },
+  { name: 'Charline D.', text: "Un réel délice! En plus d'un service super agréable! Nous recommandons sans hésiter!!" },
+  { name: 'Claudine V.', text: "Top, personnes charmantes et beau projet" },
+  { name: 'Cécile D.', text: "Produits de saison frais et délicieux. On retrouve le goût authentique des aliments qui sont cultivés de manière naturelle. Et quel bonheur d'acheter directement au producteur dans une charmante Ferme 😍" },
 ]
 
 const ROW2: Review[] = [
-  { name: 'Suzanne Christmas', text: "Super endroit pour des produits frais et naturels avec des gens super sympathiques." },
-  { name: 'Olivier Joris', text: "des produits frais et un service au top !" },
-  { name: 'Véronique Brusselman', text: "Beau choix et fraîcheur assurée !" },
-  { name: 'Charline Degavre', text: "Un réel délice! En plus d'un service super agréable! Nous recommandons sans hésiter!!" },
+  { name: 'Suzanne C.', text: "Super endroit pour des produits frais et naturels avec des gens super sympathiques." },
+  { name: 'Olivier J.', text: "des produits frais et un service au top !" },
+  { name: 'Véronique B.', text: "Beau choix et fraîcheur assurée !" },
+  { name: 'Charline D.', text: "Un réel délice! En plus d'un service super agréable! Nous recommandons sans hésiter!!" },
 ]
 
 function ReviewCard({ review }: { review: Review }) {

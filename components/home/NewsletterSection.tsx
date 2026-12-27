@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { Mail, Leaf } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
+import { SIGNUPS_OPEN } from '@/lib/launch'
 
 export function NewsletterSection() {
   const { t, locale } = useLanguage()
@@ -30,6 +31,8 @@ export function NewsletterSection() {
       setStatus('error')
     }
   }
+
+  if (!SIGNUPS_OPEN) return null
 
   return (
     <section className="bg-[#1a2e17] py-20">
