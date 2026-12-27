@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Clock, Users, ChefHat, Minus, Plus, ShoppingBasket, ArrowLeft, CheckCircle2, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RECETTES } from '@/lib/recettes'
-import { PRODUCTS } from '@/data'
+import { localizeProduct } from '@/lib/products'
 import { useStore } from '@/context/StoreContext'
 import { useLanguage } from '@/context/LanguageContext'
 
@@ -67,8 +67,8 @@ function formatQty(qty: number, unite: string): string {
 export default function RecetteDetailPage() {
   const params = useParams()
   const slug = params?.slug as string
-  const { addToCart } = useStore()
-  const { t } = useLanguage()
+  const { products, addToCart } = useStore()
+  const { t, locale } = useLanguage()
 
   const recette = RECETTES.find((r) => r.slug === slug)
 
@@ -77,11 +77,6 @@ export default function RecetteDetailPage() {
 
   const tr = (subKey: string, fallback: string) => {
     const key = `recettes.${slug}.${subKey}`
-    const val = t(key)
-    return val === key ? fallback : val
-  }
-  const tp = (productId: string, fallback: string) => {
-    const key = `products.${productId}.name`
     const val = t(key)
     return val === key ? fallback : val
   }
@@ -98,10 +93,10 @@ export default function RecetteDetailPage() {
         .filter((i) => i.productId)
         .map((i) => ({
           ...i,
-          product: PRODUCTS.find((p) => String(p.id) === i.productId),
+          product: products.find((p) => p.id === i.productId && p.inStock),
         }))
         .filter((i) => i.product),
-    [recette]
+    [recette, products]
   )
 
   if (!recette) return notFound()
@@ -211,7 +206,7 @@ export default function RecetteDetailPage() {
                     const scaled = quantitePourBase * ratio
                     return (
                       <li key={product!.id} className="flex items-center justify-between text-sm">
-                        <span className="text-stone-700">{tp(product!.id, product!.name)}</span>
+                        <span className="text-stone-700">{localizeProduct(product!, locale).name}</span>
                         <span className="font-medium text-green-800">
                           {formatQty(scaled, unite)}{(unite !== 'kg' || scaled >= 1) ? ` ${tUnit(unite)}` : ''}
                         </span>

@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PROTECTED_ROUTES = ['/paiement', '/confirmation', '/admin']
+const PROTECTED_ROUTES = ['/paiement', '/confirmation']
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -41,5 +41,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/paiement/:path*', '/confirmation/:path*', '/admin/:path*'],
+  matcher: ['/paiement/:path*', '/confirmation/:path*'],
 }

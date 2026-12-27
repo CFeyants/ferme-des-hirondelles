@@ -5,20 +5,24 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ProductCard } from '@/components/shop/ProductCard'
-import { PRODUCTS } from '@/data'
+import { useStore } from '@/context/StoreContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useInView } from '@/lib/hooks/useInView'
 
-// IDs des produits mis en avant : Colis porc, Poulet entier, Saucisses
+// Produits mis en avant : Colis porc, Poulet entier, Saucisses. S'ils ne sont plus
+// en vente, d'autres produits en stock prennent leur place.
 const FEATURED_IDS = ['127', '130', '120']
 
 export function ProductsSection() {
   const { t } = useLanguage()
+  const { products } = useStore()
   const { ref, inView } = useInView(0.1)
 
-  const featured = FEATURED_IDS
-    .map((id) => PRODUCTS.find((p) => String(p.id) === id))
-    .filter(Boolean) as typeof PRODUCTS
+  const rank = (id: string) => (FEATURED_IDS.includes(id) ? FEATURED_IDS.indexOf(id) : FEATURED_IDS.length)
+  const featured = products
+    .filter((p) => p.inStock)
+    .sort((a, b) => rank(a.id) - rank(b.id))
+    .slice(0, FEATURED_IDS.length)
 
   return (
     <section className="bg-[#f7faf6] py-24">

@@ -1,13 +1,14 @@
-import { Hono } from "npm:hono";
-import { cors } from "npm:hono/cors";
-import { logger } from "npm:hono/logger";
-import { createClient } from "npm:@supabase/supabase-js";
+import { Hono } from "npm:hono@5.0.5";
+import { cors } from "npm:hono@5.0.5/cors";
+import { logger } from "npm:hono@5.0.5/logger";
+import { supabase } from "./client.ts";
 import * as kv from "./kv_store.tsx";
-import { belongsTo, buildOrder, buildOrderUpdate, ValidationError } from "./orders.ts";
+import { belongsTo, buildOrder, buildOrderUpdate, parseCustomer, parseLines, ValidationError } from "./orders.ts";
+import { releaseStock, reserveStock, StockError, updateActiveOrder } from "./stock.ts";
 
 const app = new Hono();
 
-// À garder identique à utils/admin.ts
+// À garder identique à is_admin_account() dans supabase/migrations/products.sql
 const ADMIN_EMAILS = ['cedricfeyants@gmail.com', 'francoisderidder1995@gmail.com'];
 
 interface Caller {
@@ -16,19 +17,24 @@ interface Caller {
   isAdmin: boolean;
 }
 
+// Niveau de connexion inscrit dans la session : "aal2" après la double vérification.
+// À lire seulement une fois la session validée par Supabase.
+const assuranceLevel = (token: string): string | undefined => {
+  const payload = token.split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
+  return JSON.parse(atob(payload)).aal;
+};
+
 // Identifie l'appelant à partir de sa session. La clé publique du site n'est pas
 // une session : elle donne null.
+// Chaque route doit appeler getCaller elle-même : la vérification automatique de Supabase
+// (« Verify JWT ») sera désactivée, car elle ne comprend pas les nouvelles clés.
 const getCaller = async (c: any): Promise<Caller | null> => {
   const token = (c.req.header("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL") || "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
-  );
   const { data: { user }, error } = await supabase.auth.getUser(token);
   if (error || !user?.email || !user.email_confirmed_at) return null;
   const email = user.email.toLowerCase();
-  return { id: user.id, email, isAdmin: ADMIN_EMAILS.includes(email) };
+  return { id: user.id, email, isAdmin: ADMIN_EMAILS.includes(email) && assuranceLevel(token) === "aal2" };
 };
 
 const serverError = (c: any, label: string, error: unknown) => {
@@ -62,10 +68,24 @@ app.post("/make-server-eb0bde5e/orders", async (c) => {
     const caller = await getCaller(c);
     if (!caller) return c.json({ error: "Unauthorized" }, 401);
 
-    const order = buildOrder(await c.req.json().catch(() => null), caller.id);
-    await kv.set(`order:${order.id}`, order);
+    const input = await c.req.json().catch(() => null);
+    const customer = parseCustomer(input);
+    const lines = parseLines(input);
+    const products = await reserveStock(lines);
+    const order = buildOrder(customer, lines, products, caller.id);
+    try {
+      await kv.set(`order:${order.id}`, order);
+    } catch (error) {
+      await releaseStock(lines);
+      throw error;
+    }
     return c.json({ order }, 201);
   } catch (error) {
+    // Limite posée par la base, voir supabase/migrations/limit_abuse.sql
+    if (error instanceof Error && error.message === "order_rate_limit") {
+      return c.json({ error: "Too many orders" }, 429);
+    }
+    if (error instanceof StockError) return c.json({ error: "insufficient_stock", productId: error.productId }, 409);
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
     return serverError(c, "Order Create Error:", error);
   }
@@ -84,7 +104,8 @@ app.get("/make-server-eb0bde5e/orders", async (c) => {
   }
 });
 
-// Seul un admin change le statut ou la préparation d'une commande
+// Seul un admin change le statut ou la préparation d'une commande. Une commande
+// annulée ne change plus, car ses produits sont déjà remis en stock.
 app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
   try {
     const caller = await getCaller(c);
@@ -97,7 +118,8 @@ app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
     if (!existing) return c.json({ error: "Not found" }, 404);
 
     const order = { ...existing, ...update };
-    await kv.set(key, order);
+    if (!(await updateActiveOrder(key, order))) return c.json({ error: "Order is cancelled" }, 409);
+    if (order.status === "cancelled" && order.stockReserved) await releaseStock(order.items);
     return c.json({ order });
   } catch (error) {
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);

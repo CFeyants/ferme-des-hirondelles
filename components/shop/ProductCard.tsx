@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import { Product } from '@/data'
+import { localizeProduct } from '@/lib/products'
 import { useStore } from '@/context/StoreContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { Button } from '@/components/ui/button'
@@ -23,16 +24,11 @@ function formatWeight(kg: number): string {
 
 export const ProductCard = ({ product }: ProductCardProps) => {
   const { addToCart } = useStore()
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
   const isKg = product.unit === 'kg'
   const [quantity, setQuantity] = useState(isKg ? GRAM_STEP : 1)
 
-  const nameKey = `products.${product.id}.name`
-  const descKey = `products.${product.id}.description`
-  const unitKey = `products.${product.id}.unit`
-  const displayName = t(nameKey) === nameKey ? product.name : t(nameKey)
-  const displayDescription = t(descKey) === descKey ? product.description : t(descKey)
-  const displayUnit = t(unitKey) === unitKey ? product.unit : t(unitKey)
+  const { name: displayName, description: displayDescription, unit: displayUnit } = localizeProduct(product, locale)
 
   const handleAddToCart = () => {
     addToCart(product, quantity)
@@ -56,7 +52,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <div className="group bg-white rounded-lg border border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col h-full">
       <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
-        <img src={product.image} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        {product.image && <img src={product.image} alt={displayName} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />}
         {!product.inStock && (
           <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
             <span className="bg-red-600 text-white px-3 py-1 text-sm font-bold uppercase tracking-wider transform -rotate-12">

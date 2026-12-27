@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
+import { localizeProduct } from '@/lib/products'
 import { useStore } from '@/context/StoreContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { Button } from '@/components/ui/button'
@@ -22,7 +23,7 @@ function formatWeight(kg: number): string {
 
 export const Cart = () => {
   const { cart, updateCartQuantity, removeFromCart, cartTotal } = useStore()
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
   const router = useRouter()
 
   if (cart.length === 0) {
@@ -47,14 +48,11 @@ export const Cart = () => {
       <ScrollArea className="flex-1 -mx-6 px-6">
         <div className="space-y-6">
           {cart.map((item) => {
-            const nameKey = `products.${item.id}.name`
-            const unitKey = `products.${item.id}.unit`
-            const displayName = t(nameKey) === nameKey ? item.name : t(nameKey)
-            const displayUnit = t(unitKey) === unitKey ? item.unit : t(unitKey)
+            const { name: displayName, unit: displayUnit } = localizeProduct(item, locale)
             return (
             <div key={item.id} className="flex gap-4">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md border border-stone-200">
-                <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                {item.image && <img src={item.image} alt={displayName} className="h-full w-full object-cover" />}
               </div>
               <div className="flex flex-1 flex-col justify-between">
                 <div>

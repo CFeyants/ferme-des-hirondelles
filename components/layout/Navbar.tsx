@@ -15,7 +15,6 @@ import { useStore } from '@/context/StoreContext'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { Cart } from '@/components/shop/Cart'
-import { isAdmin } from '@/utils/admin'
 import { Locale } from '@/lib/i18n/translations'
 
 const NAV_LINKS = [
@@ -35,7 +34,6 @@ export const Navbar = () => {
   const { cart } = useStore()
   const { user, signOut } = useAuth()
   const { locale, setLocale, t } = useLanguage()
-  const isUserAdmin = isAdmin(user?.email)
   const cartCount = cart.reduce((acc, i) => acc + i.quantity, 0)
 
   // Nav pill
@@ -193,14 +191,6 @@ export const Navbar = () => {
                 <DropdownMenuItem asChild>
                   <Link href="/mon-compte" className="cursor-pointer">{t('nav.myOrders')}</Link>
                 </DropdownMenuItem>
-                {isUserAdmin && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin" className="cursor-pointer text-red-600">{t('nav.admin')}</Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="text-red-600 cursor-pointer">
                   <LogOut className="mr-2 h-3.5 w-3.5" />{t('nav.signOut')}
@@ -271,11 +261,6 @@ export const Navbar = () => {
                       <Link href="/mon-compte" className="px-4 py-2.5 rounded-xl text-base font-medium text-stone-700 hover:bg-stone-50">
                         {t('nav.myOrders')}
                       </Link>
-                      {isUserAdmin && (
-                        <Link href="/admin" className="px-4 py-2.5 rounded-xl text-base font-medium text-red-600 hover:bg-red-50">
-                          {t('nav.admin')}
-                        </Link>
-                      )}
                       <button onClick={handleSignOut} className="px-4 py-2.5 rounded-xl text-base font-medium text-red-600 hover:bg-red-50 text-left w-full">
                         {t('nav.signOut')}
                       </button>
