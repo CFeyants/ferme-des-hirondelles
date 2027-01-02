@@ -129,7 +129,7 @@ export default function OrdersPage() {
       {toCancel && (
         <ConfirmModal
           title="Annuler cette commande ?"
-          text={`La commande de ${toCancel.customerName} sera annulée et ses produits remis en stock. Ce choix est définitif. Le client sera prévenu par e-mail.`}
+          text={`La commande de ${toCancel.customerName} sera annulée et ses produits remis en stock. Ce choix est définitif. ${toCancel.locale ? 'Le client sera prévenu par e-mail.' : 'Le client n’est pas prévenu automatiquement.'}`}
           confirmLabel="Annuler la commande"
           busy={busyId === toCancel.id}
           onConfirm={() => change(toCancel, { status: 'cancelled' }, 'Commande annulée')}

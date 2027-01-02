@@ -1,6 +1,7 @@
 // Envoi des e-mails et liste de la newsletter, par le service Brevo.
 // Réglages à placer dans les secrets de Supabase : BREVO_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO
 // et, pour la newsletter, BREVO_LIST_FR, BREVO_LIST_NL, BREVO_LIST_EN.
+import type { Campaign } from "./campaigns.ts";
 import type { Email, Locale } from "./emails.ts";
 
 const TIMEOUT_MS = 8000;
@@ -43,6 +44,21 @@ const listId = (locale: Locale) => Number(Deno.env.get(`BREVO_LIST_${locale.toUp
 
 // L'inscription reste fermée tant que les trois listes ne sont pas réglées
 export const newsletterReady = () => (["fr", "nl", "en"] as const).every((locale) => listId(locale) > 0);
+
+// Crée un brouillon. Il ne part que lorsqu'un admin l'envoie lui-même dans Brevo.
+export const createCampaignDraft = async (locale: Locale, name: string, campaign: Campaign): Promise<void> => {
+  const from = Deno.env.get("EMAIL_FROM");
+  if (!from) throw new Error("EMAIL_FROM is missing");
+  await call("/emailCampaigns", {
+    name,
+    sender: { name: "Ferme des Hirondelles", email: from },
+    replyTo: Deno.env.get("EMAIL_REPLY_TO") || from,
+    subject: campaign.subject,
+    previewText: campaign.preview,
+    htmlContent: campaign.html,
+    recipients: { listIds: [listId(locale)] },
+  });
+};
 
 // Une personne désinscrite qui confirme à nouveau redevient inscrite
 export const addSubscriber = (email: string, locale: Locale) =>
