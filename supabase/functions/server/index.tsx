@@ -187,7 +187,7 @@ app.post("/make-server-eb0bde5e/newsletter/monthly", async (c) => {
     const products = ids.map((id) => data.find((product: any) => product.id === id));
 
     const campaigns = (["fr", "nl", "en"] as const).map((locale) => ({ locale, ...monthlyCampaign(products, locale) }));
-    if (input.preview !== false) return c.json({ campaigns });
+    if (input?.preview !== false) return c.json({ campaigns });
 
     if (!newsletterReady()) return c.json({ error: "brevo_not_ready" }, 503);
     for (const { locale, ...campaign } of campaigns) {
