@@ -38,6 +38,7 @@ export interface Order {
   paymentMethod: "card" | "transfer" | "wero";
   createdAt: string;
   isPrepared?: boolean;
+  emailSent?: boolean; // seulement juste après la commande
 }
 
 // Helper to check if shop is open

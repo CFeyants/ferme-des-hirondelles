@@ -31,6 +31,9 @@ export default function ConfirmationPage() {
         <p className="text-lg text-stone-600">
           {t('confirmation.subtitle')} <span className="font-mono font-bold text-stone-900">{order.id}</span>
         </p>
+        {order.emailSent && (
+          <p className="text-stone-600">{t('confirmation.emailSent')} <strong>{order.customerEmail}</strong></p>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">

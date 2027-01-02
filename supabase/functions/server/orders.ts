@@ -1,6 +1,8 @@
 // Validation des commandes reçues du site. Tout ce qui vient du navigateur est
 // considéré comme non fiable : seuls les champs listés ici sont conservés.
 
+import { toLocale } from "./emails.ts";
+
 const PICKUP_DAYS = ["vendredi", "samedi"];
 const PAYMENT_METHODS = ["card", "transfer", "wero"];
 const ORDER_STATUSES = ["pending", "confirmed", "picked_up", "cancelled"];
@@ -54,6 +56,7 @@ export const parseCustomer = (input: any) => ({
   customerPhone: text(input?.customerPhone, "customerPhone", 50),
   pickupDate: oneOf(input?.pickupDate, PICKUP_DAYS, "pickupDate"),
   paymentMethod: oneOf(input?.paymentMethod, PAYMENT_METHODS, "paymentMethod"),
+  locale: toLocale(input?.locale), // langue des e-mails
 });
 
 export const buildOrder = (
@@ -63,8 +66,12 @@ export const buildOrder = (
   userId: string,
 ) => {
   const items = lines.map(({ id, quantity }) => {
-    const { name, description, price, unit, category, image } = products.find((p) => p.id === id);
-    return { id, name, description, price: Number(price), unit, category, image, quantity };
+    const product = products.find((p) => p.id === id);
+    const { name, description, price, unit, category, image } = product;
+    const item = { id, name, description, price: Number(price), unit, category, image, quantity };
+    // Nom traduit pour les e-mails ; le fermier continue à voir le nom français
+    const localName = customer.locale === "fr" ? "" : product[`name_${customer.locale}`];
+    return localName ? { ...item, localName } : item;
   });
   const total = toCents(items.reduce((sum, i) => sum + i.price * i.quantity, 0));
   const deposit = Math.min(total, Math.ceil(total / 50) * 10);

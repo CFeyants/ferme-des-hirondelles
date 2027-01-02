@@ -83,7 +83,7 @@ export default function ConfidentialitePage() {
                 <tr>
                   <td className="border border-stone-200 px-3 py-2">Communications commerciales (newsletter)</td>
                   <td className="border border-stone-200 px-3 py-2">Consentement (art. 6.1.a)</td>
-                  <td className="border border-stone-200 px-3 py-2">Jusqu'au retrait du consentement</td>
+                  <td className="border border-stone-200 px-3 py-2">Jusqu'au retrait du consentement ; 7 jours si l'inscription n'est pas confirmée</td>
                 </tr>
                 <tr className="bg-stone-50">
                   <td className="border border-stone-200 px-3 py-2">Sécurité (lutte contre la fraude)</td>
@@ -103,7 +103,7 @@ export default function ConfidentialitePage() {
             <li><strong>Personnel autorisé</strong> de la Ferme des Hirondelles ;</li>
             <li><strong>Prestataire de paiement</strong> : [À COMPLÉTER] ;</li>
             <li><strong>Hébergeur du site</strong> : Vercel / Supabase ;</li>
-            <li><strong>Prestataire d'envoi d'emails</strong> : Google (Gmail) ;</li>
+            <li><strong>Prestataire d'envoi d'emails</strong> : Brevo (France), pour les emails de commande et la newsletter ;</li>
             <li><strong>Comptable / expert-comptable</strong> dans le cadre des obligations légales ;</li>
             <li><strong>Autorités administratives ou judiciaires</strong> sur réquisition légale.</li>
           </ul>
@@ -112,7 +112,7 @@ export default function ConfidentialitePage() {
 
         <section>
           <h2 className="text-xl font-bold text-stone-900">5. Transferts hors de l'EEE</h2>
-          <p>Certains de nos prestataires (Vercel, Supabase, Google) sont établis hors de l'Espace Économique Européen ou peuvent y traiter vos données, notamment aux États-Unis. Ces transferts sont encadrés par une décision d'adéquation ou des clauses contractuelles types approuvées par la Commission européenne (art. 46 RGPD).</p>
+          <p>Certains de nos prestataires (Vercel, Supabase) sont établis hors de l'Espace Économique Européen ou peuvent y traiter vos données, notamment aux États-Unis. Ces transferts sont encadrés par une décision d'adéquation ou des clauses contractuelles types approuvées par la Commission européenne (art. 46 RGPD).</p>
         </section>
 
         <section>

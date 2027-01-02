@@ -1,4 +1,5 @@
 import { CartItem, Order } from '@/data'
+import { Locale } from '@/lib/i18n/translations'
 import { createClient } from '@/lib/supabase/client'
 
 const ORDERS_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/make-server-eb0bde5e/orders`
@@ -10,6 +11,7 @@ export interface NewOrder {
   items: CartItem[]
   pickupDate: string
   paymentMethod: Order['paymentMethod']
+  locale: Locale
 }
 
 export class InsufficientStockError extends Error {
@@ -43,6 +45,7 @@ export async function fetchOrders(): Promise<Order[]> {
   return (await request()).orders ?? []
 }
 
-export async function createOrder(order: NewOrder): Promise<Order & { deposit: number }> {
-  return (await request({ method: 'POST', body: order })).order
+export async function createOrder(order: NewOrder): Promise<Order> {
+  const { order: saved, emailSent } = await request({ method: 'POST', body: order })
+  return { ...saved, emailSent: emailSent === true }
 }
