@@ -8,7 +8,7 @@ export class ServerError extends Error {
   }
 }
 
-export async function callServer(path: string, init?: { method: string; body: unknown }) {
+export async function callServer(path: string, init?: { method: string; body?: unknown }) {
   const { data: { session } } = await supabase.auth.getSession()
   const response = await fetch(`${SERVER_URL}${path}`, {
     method: init?.method,

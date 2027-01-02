@@ -22,12 +22,14 @@ export class InsufficientStockError extends Error {
 
 export class TooManyOrdersError extends Error {}
 
+export class PaymentUnavailableError extends Error {}
+
 // Le serveur identifie l'appelant par sa session, jamais par la clé publique du site
-async function request(init: { method?: string; body?: unknown } = {}) {
+async function request(init: { method?: string; body?: unknown; path?: string } = {}) {
   const { data: { session } } = await createClient().auth.getSession()
   if (!session) throw new Error('Not signed in')
 
-  const response = await fetch(ORDERS_URL, {
+  const response = await fetch(`${ORDERS_URL}${init.path ?? ''}`, {
     method: init.method ?? 'GET',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -37,6 +39,7 @@ async function request(init: { method?: string; body?: unknown } = {}) {
     throw new InsufficientStockError(productId)
   }
   if (response.status === 429) throw new TooManyOrdersError()
+  if (response.status === 502) throw new PaymentUnavailableError()
   if (!response.ok) throw new Error(`Orders request failed (${response.status})`)
   return response.json()
 }
@@ -45,7 +48,13 @@ export async function fetchOrders(): Promise<Order[]> {
   return (await request()).orders ?? []
 }
 
-export async function createOrder(order: NewOrder): Promise<Order> {
-  const { order: saved, emailSent } = await request({ method: 'POST', body: order })
-  return { ...saved, emailSent: emailSent === true }
+// Avec l'état de l'acompte, redemandé à Mollie s'il n'est pas encore payé
+export async function fetchOrder(id: string): Promise<Order> {
+  return (await request({ path: `/${encodeURIComponent(id)}` })).order
+}
+
+// checkoutUrl : page de paiement où envoyer le client, absente si l'acompte ne se paie pas en ligne
+export async function createOrder(order: NewOrder): Promise<{ order: Order; checkoutUrl?: string }> {
+  const { order: saved, emailSent, checkoutUrl } = await request({ method: 'POST', body: order })
+  return { order: { ...saved, emailSent: emailSent === true }, checkoutUrl }
 }

@@ -53,3 +53,21 @@ Secrets à placer dans Supabase (Edge Functions, Secrets) :
 - **Ordre de mise en service :** `supabase/migrations/newsletter_confirm.sql`, puis la fonction serveur, puis
   `SIGNUPS_OPEN` dans `lib/launch.ts` quand les pages légales sont complètes.
 - **Tests :** `node --test --experimental-strip-types supabase/tests/emails.test.ts`
+
+## Acomptes et remboursements
+
+L'acompte se paie en ligne par Mollie (Bancontact, carte, Wero). Annuler une commande payée dans la gestion rembourse
+tout l'acompte sur le moyen de paiement du client. Le virement reste hors du site : ni paiement ni remboursement en ligne.
+
+- **Mollie fait foi :** la table `order_payments` est une copie, mise à jour à chaque notification. Avant un remboursement,
+  le serveur relit ceux qui existent déjà chez Mollie, pour ne jamais rembourser deux fois.
+- **Paiement abandonné :** la commande est annulée et le stock remis quand Mollie déclare le paiement expiré ou annulé.
+- **Remboursement non effectué :** la commande l'affiche en rouge, avec un bouton pour réessayer.
+- **Mode test :** seule une clé `test_` est acceptée tant que `LIVE_PAYMENTS` vaut `false` dans
+  `supabase/functions/server/index.tsx`. Sans clé, les commandes passent sans paiement en ligne.
+
+Mise en service : exécuter `supabase/migrations/payments.sql`, ajouter le secret `MOLLIE_API_KEY` dans Supabase (Edge
+Functions, Secrets), puis remettre la fonction serveur en service. « Verify JWT » doit être désactivé pour cette fonction,
+sinon les notifications de Mollie sont refusées.
+
+Tests : `node --test --experimental-strip-types supabase/tests/payments.test.ts`

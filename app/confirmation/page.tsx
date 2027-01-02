@@ -1,15 +1,55 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useStore } from '@/context/StoreContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { Button } from '@/components/ui/button'
-import { CheckCircle, MapPin, Calendar, Printer } from 'lucide-react'
+import { AlertTriangle, CheckCircle, Loader2, MapPin, Calendar, Printer } from 'lucide-react'
+import { fetchOrder } from '@/lib/orders'
+
+const PAYMENT_CHECKS = 8
+const CHECK_INTERVAL_MS = 2000
 
 export default function ConfirmationPage() {
-  const { lastOrder: order } = useStore()
+  const { lastOrder, setLastOrder, refillCart } = useStore()
   const { t } = useLanguage()
+  const router = useRouter()
+  const [checking, setChecking] = useState(true)
+  const order = checking ? null : lastOrder
+
+  // Au retour de la page de paiement, l'adresse contient le numéro de la commande. La banque
+  // peut répondre avec un peu de retard : on redemande quelques fois.
+  useEffect(() => {
+    let stopped = false
+    const check = async () => {
+      const id = new URLSearchParams(window.location.search).get('order')
+      for (let i = 0; id && i < PAYMENT_CHECKS && !stopped; i++) {
+        if (i > 0) await new Promise(resolve => setTimeout(resolve, CHECK_INTERVAL_MS))
+        try {
+          const current = await fetchOrder(id)
+          if (stopped) return
+          setLastOrder(current)
+          if (current.payment?.status !== 'open') break
+        } catch (error) {
+          console.error('Failed to fetch order', error)
+        }
+      }
+      if (!stopped) setChecking(false)
+    }
+    check()
+    return () => { stopped = true }
+  }, [])
+
+  if (checking) {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center" role="status">
+        <Loader2 className="h-8 w-8 animate-spin text-green-600 mx-auto mb-4" />
+        <p>{t('confirmation.checking')}</p>
+      </div>
+    )
+  }
 
   if (!order) {
     return (
@@ -17,6 +57,24 @@ export default function ConfirmationPage() {
         <h2 className="text-2xl font-bold mb-4">{t('common.error')}</h2>
         <p>{t('confirmation.error')}</p>
         <Link href="/"><Button className="mt-4">{t('common.backHome')}</Button></Link>
+      </div>
+    )
+  }
+
+  const paid = !order.onlinePayment || order.payment?.status === 'paid'
+  if (order.status === 'cancelled' || !paid) {
+    const outcome = order.status !== 'cancelled' ? 'pending' : paid ? 'cancelled' : 'failed'
+    return (
+      <div className="container mx-auto px-4 py-20 max-w-xl text-center">
+        <AlertTriangle className="h-10 w-10 text-amber-600 mx-auto mb-4" />
+        <h1 className="text-2xl font-bold mb-4">{t(`confirmation.${outcome}Title`)}</h1>
+        <p className="mb-2">{t(`confirmation.${outcome}Text`)}</p>
+        <p className="mb-6 font-mono text-stone-500">{order.id}</p>
+        {outcome === 'failed' ? (
+          <Button onClick={() => { refillCart(order.items); router.push('/boutique') }}>{t('confirmation.refill')}</Button>
+        ) : (
+          <Link href="/mon-compte"><Button>{t('account.title')}</Button></Link>
+        )}
       </div>
     )
   }
@@ -82,6 +140,12 @@ export default function ConfirmationPage() {
               <span>{t('confirmation.total')}</span>
               <span>{order.total.toFixed(2)}€</span>
             </div>
+            {order.payment && (
+              <div className="mt-2 space-y-1 text-sm text-stone-600">
+                <div className="flex justify-between"><span>{t('confirmation.deposit')}</span><span>{order.payment.amount.toFixed(2)}€</span></div>
+                <div className="flex justify-between"><span>{t('confirmation.balance')}</span><span>{(order.remainingBalance ?? 0).toFixed(2)}€</span></div>
+              </div>
+            )}
           </div>
         </div>
       </div>

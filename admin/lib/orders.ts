@@ -9,6 +9,13 @@ export interface OrderItem {
   quantity: number
 }
 
+export interface Payment {
+  status: 'open' | 'paid' | 'failed'
+  amount: number
+  test: boolean // paiement d'essai, sans argent réel
+  refund: 'waiting' | 'requested' | 'done' | 'failed' | null
+}
+
 export interface Order {
   id: string
   customerName: string
@@ -22,23 +29,56 @@ export interface Order {
   isPrepared?: boolean
   pickupDate: string
   createdAt: string
+  onlinePayment?: boolean // l'acompte doit être payé en ligne avant la préparation
+  payment?: Payment
   locale?: 'fr' | 'nl' | 'en' // absent sur les commandes d'avant les e-mails : leur client n'est pas prévenu
 }
 
 export type OrderUpdate = Partial<Pick<Order, 'status' | 'isPrepared'>>
-export type Step = 'todo' | 'ready' | 'done' | 'cancelled'
+export type Step = 'awaiting' | 'todo' | 'ready' | 'done' | 'cancelled'
 
 export const orderStep = (order: Order): Step =>
   order.status === 'cancelled' ? 'cancelled'
   : order.status === 'picked_up' ? 'done'
+  : order.onlinePayment && order.payment?.status !== 'paid' ? 'awaiting'
   : order.isPrepared ? 'ready'
   : 'todo'
 
 export const STEP_LABELS: Record<Step, string> = {
+  awaiting: 'Paiement en cours',
   todo: 'À préparer',
   ready: 'Prête',
   done: 'Remise au client',
   cancelled: 'Annulée',
+}
+
+// Une commande annulée dont l'acompte payé n'est pas encore en route vers le client
+export const needsRefund = ({ status, payment }: Order) =>
+  status === 'cancelled' && payment?.status === 'paid' && (!payment.refund || payment.refund === 'failed')
+
+const euros = (value: number) => value.toLocaleString('fr-BE', { style: 'currency', currency: 'EUR' })
+
+// Ce que le fermier doit savoir de l'acompte, ou rien
+export function depositText(order: Order): string {
+  const { deposit, payment } = order
+  if (!deposit) return ''
+  const cancelled = order.status === 'cancelled'
+  const balance = `solde ${euros(order.remainingBalance ?? 0)}`
+  if (!order.onlinePayment) {
+    return cancelled ? `Acompte à rembourser vous-même s’il a été versé : ${euros(deposit)}` : `Acompte à vérifier ${euros(deposit)}, ${balance}`
+  }
+  const test = payment?.test ? ' (essai)' : ''
+  if (payment?.status !== 'paid') {
+    return cancelled ? 'Acompte non payé' : `Acompte pas encore payé ${euros(deposit)}${test}`
+  }
+  const amount = euros(payment.amount)
+  if (!cancelled) return `Acompte payé en ligne ${amount}${test}, ${balance}`
+  switch (payment.refund) {
+    case 'done': return `Acompte remboursé ${amount}${test}`
+    case 'requested': return `Remboursement en route ${amount}${test}`
+    case 'waiting': return `Remboursement en attente ${amount}${test} : le solde du compte Mollie est insuffisant`
+    default: return `Remboursement non effectué ${amount}${test}`
+  }
 }
 
 export async function fetchOrders(): Promise<Order[]> {
@@ -47,6 +87,10 @@ export async function fetchOrders(): Promise<Order[]> {
 
 export async function updateOrder(id: string, update: OrderUpdate): Promise<{ order: Order; emailSent?: boolean }> {
   return callServer(`/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: update })
+}
+
+export async function retryRefund(id: string): Promise<Order> {
+  return (await callServer(`/orders/${encodeURIComponent(id)}/refund`, { method: 'POST' })).order
 }
 
 export function groupByPickup(orders: Order[]): Map<string, Order[]> {

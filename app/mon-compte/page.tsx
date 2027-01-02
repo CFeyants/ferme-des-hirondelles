@@ -15,7 +15,7 @@ import { fr } from 'date-fns/locale'
 
 export default function MonComptePage() {
   const { user, loading: authLoading } = useAuth()
-  const { products, addToCart, clearCart } = useStore()
+  const { products, refillCart } = useStore()
   const { t } = useLanguage()
   const router = useRouter()
   const [orders, setOrders] = useState<Order[]>([])
@@ -59,11 +59,7 @@ export default function MonComptePage() {
     })
 
   const handleReorder = (items: OrderItem[]) => {
-    clearCart()
-    items.forEach(item => {
-      const product = products.find(p => p.id === item.id)
-      if (product) addToCart(product, item.quantity)
-    })
+    refillCart(items)
     toast.success(t('cart.checkout'))
     router.push('/boutique')
   }
@@ -131,6 +127,12 @@ export default function MonComptePage() {
                       </div>
                     ))}
                   </div>
+
+                  {order.status === 'cancelled' && order.payment?.status === 'paid' && (
+                    <p className="text-sm text-stone-600 mb-5">
+                      {t(order.payment.refund === 'done' ? 'account.refunded' : 'account.refundPending')} {order.payment.amount.toFixed(2)} €
+                    </p>
+                  )}
 
                   {available ? (
                     <Button

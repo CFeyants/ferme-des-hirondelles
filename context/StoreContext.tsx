@@ -1,7 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react'
-import { Product, CartItem, Order } from '@/data'
+import { Product, CartItem, Order, OrderItem } from '@/data'
 import { toast } from 'sonner'
 import { useLanguage } from '@/context/LanguageContext'
 import { fetchProducts } from '@/lib/products'
@@ -15,6 +15,7 @@ interface StoreContextType {
   removeFromCart: (productId: string) => void
   updateCartQuantity: (productId: string, quantity: number) => void
   clearCart: () => void
+  refillCart: (items: OrderItem[]) => void
   cartTotal: number
   lastOrder: Order | null
   setLastOrder: (order: Order | null) => void
@@ -66,12 +67,22 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const clearCart = () => setCart([])
+
+  // Remet dans le panier les produits d'une commande passée, au prix d'aujourd'hui
+  const refillCart = (items: OrderItem[]) => {
+    clearCart()
+    items.forEach(item => {
+      const product = products.find(p => p.id === item.id)
+      if (product) addToCart(product, item.quantity)
+    })
+  }
+
   const cartTotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0)
 
   return (
     <StoreContext.Provider value={{
       products, productsStatus, refreshProducts, cart, addToCart, removeFromCart,
-      updateCartQuantity, clearCart, cartTotal, lastOrder, setLastOrder
+      updateCartQuantity, clearCart, refillCart, cartTotal, lastOrder, setLastOrder
     }}>
       {children}
     </StoreContext.Provider>

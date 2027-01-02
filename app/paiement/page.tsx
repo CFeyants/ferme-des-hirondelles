@@ -15,7 +15,7 @@ import { CreditCard, Landmark } from 'lucide-react'
 import { isShopOpen } from '@/data'
 import { localizeProduct } from '@/lib/products'
 import { createClient } from '@/lib/supabase/client'
-import { createOrder, InsufficientStockError, TooManyOrdersError } from '@/lib/orders'
+import { createOrder, InsufficientStockError, PaymentUnavailableError, TooManyOrdersError } from '@/lib/orders'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLanguage } from '@/context/LanguageContext'
 
@@ -86,7 +86,7 @@ export default function CheckoutPage() {
     setCancellationError(false)
     setIsProcessing(true)
     try {
-      const newOrder = await createOrder({
+      const { order: newOrder, checkoutUrl } = await createOrder({
         customerName: `${data.firstName} ${data.lastName}`,
         customerEmail: data.email,
         customerPhone: data.phone,
@@ -95,6 +95,11 @@ export default function CheckoutPage() {
         paymentMethod: data.paymentMethod,
         locale,
       })
+
+      if (checkoutUrl) {
+        window.location.assign(checkoutUrl)
+        return
+      }
 
       setLastOrder(newOrder)
       clearCart()
@@ -109,6 +114,8 @@ export default function CheckoutPage() {
         refreshProducts()
       } else if (error instanceof TooManyOrdersError) {
         toast.error(t('checkout.tooManyOrders'))
+      } else if (error instanceof PaymentUnavailableError) {
+        toast.error(t('checkout.paymentError'))
       } else {
         toast.error(t('checkout.error'))
       }

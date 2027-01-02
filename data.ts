@@ -39,6 +39,12 @@ export interface Order {
   createdAt: string;
   isPrepared?: boolean;
   emailSent?: boolean; // seulement juste après la commande
+  onlinePayment?: boolean; // l'acompte se paie en ligne
+  payment?: {
+    status: "open" | "paid" | "failed";
+    amount: number;
+    refund: "waiting" | "requested" | "done" | "failed" | null;
+  };
 }
 
 // Helper to check if shop is open

@@ -44,7 +44,7 @@ export default function ConfidentialitePage() {
             <li>Données techniques liées aux cookies (voir section 8).</li>
           </ul>
           <p className="mt-4"><strong>Données de paiement :</strong><br />
-          Les données bancaires sont traitées <strong>directement par notre prestataire de paiement</strong> [À COMPLÉTER], certifié PCI-DSS. Nous n'avons <strong>jamais accès</strong> à vos données bancaires complètes.</p>
+          Les données bancaires sont traitées <strong>directement par notre prestataire de paiement</strong>, Mollie B.V. (Pays-Bas), certifié PCI-DSS. Nous n'avons <strong>jamais accès</strong> à vos données bancaires complètes.</p>
           <p>Nous ne collectons <strong>aucune donnée sensible</strong> au sens de l'article 9 du RGPD.</p>
         </section>
 
@@ -101,7 +101,7 @@ export default function ConfidentialitePage() {
           <p>Vos données ne sont <strong>jamais vendues</strong> à des tiers. Elles ne sont communiquées qu'aux destinataires suivants :</p>
           <ul className="list-disc ml-6 space-y-1">
             <li><strong>Personnel autorisé</strong> de la Ferme des Hirondelles ;</li>
-            <li><strong>Prestataire de paiement</strong> : [À COMPLÉTER] ;</li>
+            <li><strong>Prestataire de paiement</strong> : Mollie B.V. (Pays-Bas), pour les acomptes payés en ligne ;</li>
             <li><strong>Hébergeur du site</strong> : Vercel / Supabase ;</li>
             <li><strong>Prestataire d'envoi d'emails</strong> : Brevo (France), pour les emails de commande et la newsletter ;</li>
             <li><strong>Comptable / expert-comptable</strong> dans le cadre des obligations légales ;</li>

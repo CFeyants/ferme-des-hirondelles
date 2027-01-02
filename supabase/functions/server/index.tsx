@@ -6,8 +6,11 @@ import * as kv from "./kv_store.tsx";
 import { createCampaignDraft, newsletterReady, sendEmail } from "./brevo.ts";
 import { monthlyCampaign, parseProductIds } from "./campaigns.ts";
 import { orderEmail } from "./emails.ts";
+import { mollieApi } from "./mollie.ts";
 import { confirmSubscription, requestSubscription } from "./newsletter.ts";
 import { belongsTo, buildOrder, buildOrderUpdate, parseCustomer, parseLines, ValidationError } from "./orders.ts";
+import { openPayments, paymentStore, withPayment, withPayments } from "./payment_store.ts";
+import { isOnlineMethod, paymentService } from "./payments.ts";
 import { releaseStock, reserveStock, StockError, updateActiveOrder } from "./stock.ts";
 
 const app = new Hono();
@@ -46,6 +49,36 @@ const serverError = (c: any, label: string, error: unknown) => {
   return c.json({ error: "Internal error" }, 500);
 };
 
+const orderKey = (id: string) => `order:${id}`;
+
+// Enregistre l'annulation et remet le stock. Renvoie false si la commande était déjà annulée.
+const cancelOrder = async (order: any): Promise<boolean> => {
+  if (!(await updateActiveOrder(orderKey(order.id), { ...order, status: "cancelled" }))) return false;
+  if (order.stockReserved) await releaseStock(order.items);
+  return true;
+};
+
+// Vrais paiements. À remettre à true seulement à l'ouverture de la boutique.
+const LIVE_PAYMENTS = false;
+
+// Sans clé Mollie, ou avec une vraie clé trop tôt, le site prend les commandes sans paiement en ligne.
+const mollieKey = Deno.env.get("MOLLIE_API_KEY")?.trim() ?? "";
+const paymentsReady = mollieKey.startsWith("test_") || (LIVE_PAYMENTS && mollieKey.startsWith("live_"));
+if (mollieKey && !paymentsReady) console.error("MOLLIE_API_KEY ignored: only a test_ key is accepted for now");
+
+const payments = paymentService({
+  api: mollieApi({ key: mollieKey, baseUrl: Deno.env.get("MOLLIE_URL") }),
+  store: paymentStore,
+  getOrder: (id) => kv.get(orderKey(id)),
+  cancelOrder,
+  onPaid: (order) => sendEmail(order.customerEmail, orderEmail("received", order)),
+});
+
+// Après le paiement, le client revient sur le site d'où il vient, où il est connecté.
+const SITE_URLS = ["https://cedstudiolab.com", "https://www.cedstudiolab.com", "https://ferme-des-hirondelles.vercel.app", "http://localhost:3000"];
+const siteUrl = (c: any) => SITE_URLS.find((url) => url === c.req.header("Origin")) ?? SITE_URLS[0];
+const WEBHOOK_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/make-server-eb0bde5e/payments/webhook`;
+
 // Enable logger
 app.use('*', logger(console.log));
 
@@ -76,12 +109,23 @@ app.post("/make-server-eb0bde5e/orders", async (c) => {
     const customer = parseCustomer(input);
     const lines = parseLines(input);
     const products = await reserveStock(lines);
-    const order = buildOrder(customer, lines, products, caller.id);
+    const online = paymentsReady && isOnlineMethod(customer.paymentMethod);
+    const order = { ...buildOrder(customer, lines, products, caller.id), ...(online && { onlinePayment: true }) };
     try {
-      await kv.set(`order:${order.id}`, order);
+      await kv.set(orderKey(order.id), order);
     } catch (error) {
       await releaseStock(lines);
       throw error;
+    }
+    if (online) {
+      // L'e-mail « commande reçue » part une fois l'acompte payé
+      try {
+        return c.json({ order, checkoutUrl: await payments.start(order, siteUrl(c), WEBHOOK_URL) }, 201);
+      } catch (error) {
+        console.error("Payment Start Error:", error);
+        await cancelOrder(order);
+        return c.json({ error: "payment_unavailable" }, 502);
+      }
     }
     const emailSent = await sendEmail(order.customerEmail, orderEmail("received", order));
     return c.json({ order, emailSent }, 201);
@@ -102,10 +146,36 @@ app.get("/make-server-eb0bde5e/orders", async (c) => {
     const caller = await getCaller(c);
     if (!caller) return c.json({ error: "Unauthorized" }, 401);
 
+    // Au cas où une notification de Mollie se serait perdue : le fermier voit l'état réel
+    if (caller.isAdmin && paymentsReady) {
+      const results = await Promise.allSettled((await openPayments(10)).map((row) => payments.sync(row)));
+      for (const r of results) if (r.status === "rejected") console.error("Payment Sync Error:", r.reason);
+    }
     const orders = await kv.getByPrefix("order:");
-    return c.json({ orders: caller.isAdmin ? orders : orders.filter((o) => belongsTo(o, caller)) });
+    return c.json({ orders: await withPayments(caller.isAdmin ? orders : orders.filter((o) => belongsTo(o, caller))) });
   } catch (error) {
     return serverError(c, "Orders Get Error:", error);
+  }
+});
+
+// Une seule commande, au retour de la page de paiement. Relit le paiement chez Mollie s'il
+// n'est pas terminé, sans attendre la notification.
+app.get("/make-server-eb0bde5e/orders/:id", async (c) => {
+  try {
+    const caller = await getCaller(c);
+    if (!caller) return c.json({ error: "Unauthorized" }, 401);
+
+    const id = c.req.param("id");
+    const order = await kv.get(orderKey(id));
+    if (!order || !(caller.isAdmin || belongsTo(order, caller))) return c.json({ error: "Not found" }, 404);
+    if (!order.onlinePayment) return c.json({ order });
+
+    const row = await paymentStore.byOrder(id);
+    if (row?.status !== "open") return c.json({ order: withPayment(order, row) });
+    const synced = await payments.sync(row);
+    return c.json({ order: withPayment(await kv.get(orderKey(id)), synced) });
+  } catch (error) {
+    return serverError(c, "Order Get Error:", error);
   }
 });
 
@@ -118,13 +188,16 @@ app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
     if (!caller.isAdmin) return c.json({ error: "Forbidden" }, 403);
 
     const update = buildOrderUpdate(await c.req.json().catch(() => null));
-    const key = `order:${c.req.param("id")}`;
+    const key = orderKey(c.req.param("id"));
     const existing = await kv.get(key);
     if (!existing) return c.json({ error: "Not found" }, 404);
 
     const order = { ...existing, ...update };
-    if (!(await updateActiveOrder(key, order))) return c.json({ error: "Order is cancelled" }, 409);
-    if (order.status === "cancelled" && order.stockReserved) await releaseStock(order.items);
+    const cancelling = order.status === "cancelled";
+    const saved = cancelling ? await cancelOrder(order) : await updateActiveOrder(key, order);
+    if (!saved) return c.json({ error: "Order is cancelled" }, 409);
+    const payment = !order.onlinePayment ? null
+      : cancelling ? await payments.settleCancelled(order.id) : await paymentStore.byOrder(order.id);
 
     // Le client est prévenu une seule fois que sa commande est prête, même si l'admin
     // revient en arrière puis la marque prête à nouveau.
@@ -132,8 +205,9 @@ app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
     if (!order.locale) {
       // Commande d'avant la mise en service des e-mails, passée pendant la construction
       // du site : son client ne doit rien recevoir.
-    } else if (update.status === "cancelled") {
-      emailSent = await sendEmail(order.customerEmail, orderEmail("cancelled", order));
+    } else if (cancelling) {
+      const refunded = payment?.refund_status && payment.refund_status !== "failed" ? Number(payment.amount) : 0;
+      emailSent = await sendEmail(order.customerEmail, orderEmail("cancelled", order, refunded));
     } else if (update.isPrepared && !existing.readyEmailAt) {
       emailSent = await sendEmail(order.customerEmail, orderEmail("ready", order));
       if (emailSent) {
@@ -141,10 +215,40 @@ app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
         await updateActiveOrder(key, order).catch((error) => console.error("Ready Email Mark Error:", error));
       }
     }
-    return c.json({ order, emailSent });
+    return c.json({ order: withPayment(order, payment), emailSent });
   } catch (error) {
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
     return serverError(c, "Order Update Error:", error);
+  }
+});
+
+// Un admin relance le remboursement d'une commande annulée. Sans effet s'il est déjà en route.
+app.post("/make-server-eb0bde5e/orders/:id/refund", async (c) => {
+  try {
+    const caller = await getCaller(c);
+    if (!caller) return c.json({ error: "Unauthorized" }, 401);
+    if (!caller.isAdmin) return c.json({ error: "Forbidden" }, 403);
+
+    const order = await kv.get(orderKey(c.req.param("id")));
+    if (!order) return c.json({ error: "Not found" }, 404);
+    if (order.status !== "cancelled") return c.json({ error: "Order is not cancelled" }, 409);
+    return c.json({ order: withPayment(order, await payments.settleCancelled(order.id, { retryRefund: true })) });
+  } catch (error) {
+    return serverError(c, "Order Refund Error:", error);
+  }
+});
+
+// Mollie prévient ici qu'un paiement ou un remboursement a changé. N'importe qui peut appeler
+// cette adresse : seul le numéro est lu, et l'état est redemandé à Mollie. Un numéro inconnu
+// reçoit la même réponse qu'un autre.
+app.post("/make-server-eb0bde5e/payments/webhook", async (c) => {
+  try {
+    const { id } = await c.req.parseBody();
+    const row = typeof id === "string" ? await paymentStore.byPayment(id) : null;
+    if (row) await payments.sync(row);
+    return c.text("OK");
+  } catch (error) {
+    return serverError(c, "Payment Webhook Error:", error); // Mollie réessaiera
   }
 });
 
