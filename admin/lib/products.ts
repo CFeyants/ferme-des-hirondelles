@@ -18,11 +18,12 @@ export interface Product {
   description_nl: string
   name_en: string
   description_en: string
+  created_at: string
 }
 
-export type ProductDraft = Omit<Product, 'id'>
+export type ProductDraft = Omit<Product, 'id' | 'created_at'>
 
-const COLUMNS = 'id, name, description, price, unit, category, stock_quantity, on_sale, image, name_nl, description_nl, name_en, description_en'
+const COLUMNS = 'id, name, description, price, unit, category, stock_quantity, on_sale, image, name_nl, description_nl, name_en, description_en, created_at'
 const PHOTO_BUCKET = 'product-photos'
 const PHOTO_SIZE = 1200
 

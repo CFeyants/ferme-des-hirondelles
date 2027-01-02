@@ -1,7 +1,5 @@
 import { pickupDate } from '@/lib/pickup'
-import { supabase, SUPABASE_URL } from '@/lib/supabase'
-
-const ORDERS_URL = `${SUPABASE_URL}/functions/v1/make-server-eb0bde5e/orders`
+import { callServer } from '@/lib/server'
 
 export interface OrderItem {
   id: string
@@ -33,6 +31,7 @@ export interface Order {
   createdAt: string
   onlinePayment?: boolean // l'acompte doit être payé en ligne avant la préparation
   payment?: Payment
+  locale?: 'fr' | 'nl' | 'en' // absent sur les commandes d'avant les e-mails : leur client n'est pas prévenu
 }
 
 export type OrderUpdate = Partial<Pick<Order, 'status' | 'isPrepared'>>
@@ -82,27 +81,16 @@ export function depositText(order: Order): string {
   }
 }
 
-async function request(path: string, init?: { method: string; body?: unknown }) {
-  const { data: { session } } = await supabase.auth.getSession()
-  const response = await fetch(`${ORDERS_URL}${path}`, {
-    method: init?.method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-    body: init?.body === undefined ? undefined : JSON.stringify(init.body),
-  })
-  if (!response.ok) throw new Error(`Orders request failed (${response.status})`)
-  return response.json()
-}
-
 export async function fetchOrders(): Promise<Order[]> {
-  return (await request('')).orders
+  return (await callServer('/orders')).orders
 }
 
 export async function updateOrder(id: string, update: OrderUpdate): Promise<{ order: Order; emailSent?: boolean }> {
-  return request(`/${encodeURIComponent(id)}`, { method: 'PATCH', body: update })
+  return callServer(`/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: update })
 }
 
 export async function retryRefund(id: string): Promise<Order> {
-  return (await request(`/${encodeURIComponent(id)}/refund`, { method: 'POST' })).order
+  return (await callServer(`/orders/${encodeURIComponent(id)}/refund`, { method: 'POST' })).order
 }
 
 export function groupByPickup(orders: Order[]): Map<string, Order[]> {

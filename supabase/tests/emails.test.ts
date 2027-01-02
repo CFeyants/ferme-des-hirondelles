@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { orderEmail } from '../functions/server/emails.ts'
 import { sendEmail, newsletterReady } from '../functions/server/brevo.ts'
+import { monthlyCampaign, parseProductIds } from '../functions/server/campaigns.ts'
 import { buildOrder, parseCustomer } from '../functions/server/orders.ts'
 
 const env: Record<string, string> = {}
@@ -69,4 +70,24 @@ test('la newsletter reste fermée tant que les trois listes manquent', () => {
   assert.equal(newsletterReady(), false)
   env.BREVO_LIST_EN = '3'
   assert.equal(newsletterReady(), true)
+})
+
+test('la newsletter du mois sépare les nouveautés et ne laisse passer ni HTML ni accolades du catalogue', () => {
+  const now = new Date('2027-03-10T10:00:00Z')
+  const product = (fields: object) => ({
+    name: 'Colis', description: '{{ contact.EMAIL }} <b>', price: 45, unit: 'colis', image: '', name_nl: 'Pakket', description_nl: '', created_at: '2027-03-01T00:00:00Z', ...fields,
+  })
+  const { subject, html } = monthlyCampaign([product({}), product({ name_nl: 'Worst', created_at: '2026-12-27T00:00:00Z' })], 'nl', now)
+  assert.equal(subject, 'Op de boerderij in maart')
+  const [fresh, also] = [html.indexOf('Nieuw deze maand'), html.indexOf('Ook bij ons')]
+  assert.ok(fresh < html.indexOf('Pakket') && html.indexOf('Pakket') < also && also < html.indexOf('Worst'))
+  assert.match(html, /\/ pakket/)
+  assert.deepEqual(html.match(/\{\{.*?\}\}/g), ['{{ unsubscribe }}'])
+  assert.ok(!html.includes('<b>'))
+  assert.ok(!monthlyCampaign([product({})], 'fr', now).html.includes('À retrouver aussi'))
+})
+
+test('le choix de produits est vérifié', () => {
+  assert.deepEqual(parseProductIds({ productIds: ['1', '1', '2'] }), ['1', '2'])
+  for (const productIds of [undefined, [], [1], Array(13).fill('1')]) assert.throws(() => parseProductIds({ productIds }))
 })

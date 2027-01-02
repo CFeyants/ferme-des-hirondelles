@@ -46,6 +46,10 @@ Secrets à placer dans Supabase (Edge Functions, Secrets) :
 
 - **Newsletter :** la demande attend dans `newsletter_subscribers`, puis l'adresse passe dans la liste Brevo après le
   clic de confirmation. L'écriture, l'envoi et les désinscriptions se font dans Brevo.
+- **Newsletter du mois :** la page Newsletter du site administrateur propose les produits récents en stock et dépose un
+  brouillon par langue dans Brevo. Rien ne part sans un envoi fait à la main dans Brevo.
+- **Inscrits pendant la construction :** leurs adresses n'ont pas de `requested_at`, ne vont jamais dans Brevo et ne
+  doivent pas servir. Les commandes de cette période (sans `locale`) n'envoient aucun e-mail.
 - **Ordre de mise en service :** `supabase/migrations/newsletter_confirm.sql`, puis la fonction serveur, puis
   `SIGNUPS_OPEN` dans `lib/launch.ts` quand les pages légales sont complètes.
 - **Tests :** `node --test --experimental-strip-types supabase/tests/emails.test.ts`

@@ -3,7 +3,8 @@ import { cors } from "npm:hono@5.0.5/cors";
 import { logger } from "npm:hono@5.0.5/logger";
 import { supabase } from "./client.ts";
 import * as kv from "./kv_store.tsx";
-import { newsletterReady, sendEmail } from "./brevo.ts";
+import { createCampaignDraft, newsletterReady, sendEmail } from "./brevo.ts";
+import { monthlyCampaign, parseProductIds } from "./campaigns.ts";
 import { orderEmail } from "./emails.ts";
 import { mollieApi } from "./mollie.ts";
 import { confirmSubscription, requestSubscription } from "./newsletter.ts";
@@ -201,7 +202,10 @@ app.patch("/make-server-eb0bde5e/orders/:id", async (c) => {
     // Le client est prévenu une seule fois que sa commande est prête, même si l'admin
     // revient en arrière puis la marque prête à nouveau.
     let emailSent: boolean | undefined; // absent si ce changement ne concerne pas le client
-    if (cancelling) {
+    if (!order.locale) {
+      // Commande d'avant la mise en service des e-mails, passée pendant la construction
+      // du site : son client ne doit rien recevoir.
+    } else if (cancelling) {
       const refunded = payment?.refund_status && payment.refund_status !== "failed" ? Number(payment.amount) : 0;
       emailSent = await sendEmail(order.customerEmail, orderEmail("cancelled", order, refunded));
     } else if (update.isPrepared && !existing.readyEmailAt) {
@@ -269,6 +273,34 @@ app.post("/make-server-eb0bde5e/newsletter/confirm", async (c) => {
     return confirmed ? c.json({ success: true }) : c.json({ error: "Not found" }, 404);
   } catch (error) {
     return serverError(c, "Newsletter Confirm Error:", error);
+  }
+});
+
+// Newsletter du mois, pour un admin : aperçu, ou brouillons dans Brevo
+app.post("/make-server-eb0bde5e/newsletter/monthly", async (c) => {
+  try {
+    const caller = await getCaller(c);
+    if (!caller) return c.json({ error: "Unauthorized" }, 401);
+    if (!caller.isAdmin) return c.json({ error: "Forbidden" }, 403);
+
+    const input = await c.req.json().catch(() => null);
+    const ids = parseProductIds(input);
+    const { data, error } = await supabase.from("products").select("*").in("id", ids).eq("on_sale", true);
+    if (error) throw new Error(error.message);
+    if (data.length !== ids.length) return c.json({ error: "Product not on sale" }, 409);
+    const products = ids.map((id) => data.find((product: any) => product.id === id));
+
+    const campaigns = (["fr", "nl", "en"] as const).map((locale) => ({ locale, ...monthlyCampaign(products, locale) }));
+    if (input.preview !== false) return c.json({ campaigns });
+
+    if (!newsletterReady()) return c.json({ error: "brevo_not_ready" }, 503);
+    for (const { locale, ...campaign } of campaigns) {
+      await createCampaignDraft(locale, `${campaign.subject} (${locale.toUpperCase()})`, campaign);
+    }
+    return c.json({ success: true });
+  } catch (error) {
+    if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
+    return serverError(c, "Monthly Newsletter Error:", error);
   }
 });
 

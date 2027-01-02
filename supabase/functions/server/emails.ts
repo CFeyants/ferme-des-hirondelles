@@ -13,7 +13,7 @@ export interface Email {
 export const toLocale = (value: unknown): Locale => (value === "nl" || value === "en" ? value : "fr");
 
 const ADDRESS = "33 rue du Moulin, 1950 Kraainem";
-const FORMATS: Record<Locale, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-GB" };
+export const FORMATS: Record<Locale, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-GB" };
 
 // Les heures de retrait doivent rester identiques à celles du site (lib/i18n/translations.ts).
 const TEXTS = {
@@ -111,9 +111,9 @@ const TEXTS = {
 
 // Les noms viennent des clients et du catalogue : ils ne doivent pas devenir du HTML.
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escape = (text: string) => text.replace(/[&<>"']/g, (char) => ENTITIES[char]);
+export const escape = (text: string) => text.replace(/[&<>"']/g, (char) => ENTITIES[char]);
 
-const layout = (locale: Locale, title: string, body: string) => `<!DOCTYPE html>
+export const layout = (locale: Locale, title: string, body: string, footer = "") => `<!DOCTYPE html>
 <html lang="${locale}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title></head>
 <body style="margin:0;padding:0;background-color:#f7f3ec;">
@@ -124,13 +124,13 @@ const layout = (locale: Locale, title: string, body: string) => `<!DOCTYPE html>
 <h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:26px;line-height:1.25;font-weight:normal;">${escape(title)}</h1>
 ${body}
 </td></tr>
-<tr><td style="padding:16px 28px;background-color:#edf4eb;font-size:14px;color:#3f5c39;">Ferme des Hirondelles, ${ADDRESS}</td></tr>
+<tr><td style="padding:16px 28px;background-color:#edf4eb;font-size:14px;color:#3f5c39;">Ferme des Hirondelles, ${ADDRESS}${footer && `<br>${footer}`}</td></tr>
 </table>
 </td></tr></table>
 </body>
 </html>`;
 
-const paragraph = (text: string, style = "") => `<p style="margin:0 0 16px;${style}">${escape(text)}</p>`;
+export const paragraph = (text: string, style = "") => `<p style="margin:0 0 16px;${style}">${escape(text)}</p>`;
 
 // refunded : acompte en cours de remboursement en ligne, pour une commande annulée
 export function orderEmail(kind: OrderEmail, order: any, refunded = 0): Email {
