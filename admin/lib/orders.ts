@@ -57,8 +57,8 @@ export async function fetchOrders(): Promise<Order[]> {
   return (await request('')).orders
 }
 
-export async function updateOrder(id: string, update: OrderUpdate): Promise<Order> {
-  return (await request(`/${encodeURIComponent(id)}`, { method: 'PATCH', body: update })).order
+export async function updateOrder(id: string, update: OrderUpdate): Promise<{ order: Order; emailSent?: boolean }> {
+  return request(`/${encodeURIComponent(id)}`, { method: 'PATCH', body: update })
 }
 
 export function groupByPickup(orders: Order[]): Map<string, Order[]> {

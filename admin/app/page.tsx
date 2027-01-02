@@ -41,9 +41,10 @@ export default function OrdersPage() {
   const change = async (order: Order, update: OrderUpdate, message: string) => {
     setBusyId(order.id)
     try {
-      const saved = await updateOrder(order.id, update)
+      const { order: saved, emailSent } = await updateOrder(order.id, update)
       setData((current) => current?.map((o) => (o.id === saved.id ? saved : o)))
-      toast.success(message)
+      toast.success(emailSent ? `${message}, client prévenu par e-mail` : message)
+      if (emailSent === false) toast.warning('L’e-mail n’est pas parti. Prévenez le client par téléphone.', { duration: 10000 })
     } catch (error) {
       console.error(error)
       toast.error('Le changement n’a pas été enregistré. Réessayez.')
@@ -128,7 +129,7 @@ export default function OrdersPage() {
       {toCancel && (
         <ConfirmModal
           title="Annuler cette commande ?"
-          text={`La commande de ${toCancel.customerName} sera annulée et ses produits remis en stock. Ce choix est définitif. Le client n’est pas prévenu automatiquement.`}
+          text={`La commande de ${toCancel.customerName} sera annulée et ses produits remis en stock. Ce choix est définitif. Le client sera prévenu par e-mail.`}
           confirmLabel="Annuler la commande"
           busy={busyId === toCancel.id}
           onConfirm={() => change(toCancel, { status: 'cancelled' }, 'Commande annulée')}

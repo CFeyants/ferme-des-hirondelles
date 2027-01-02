@@ -28,3 +28,24 @@ Les deux utilisent la même base Supabase.
 
 Pour lancer la gestion en local : `cd admin`, `npm install`, `npm run dev`, puis ouvrir http://localhost:3001.
 Tests : `npm test` dans `admin/`.
+
+## E-mails et newsletter
+
+La fonction serveur envoie les e-mails par Brevo : commande reçue, prête ou annulée, et confirmation d'inscription
+à la newsletter. Les textes sont dans `supabase/functions/server/emails.ts`. Une commande est enregistrée même si
+l'e-mail ne part pas.
+
+Secrets à placer dans Supabase (Edge Functions, Secrets) :
+
+| Nom | Contenu |
+| --- | --- |
+| `BREVO_API_KEY` | clé API Brevo |
+| `EMAIL_FROM` | adresse d'expédition, validée dans Brevo |
+| `EMAIL_REPLY_TO` | adresse qui reçoit les réponses des clients |
+| `BREVO_LIST_FR`, `BREVO_LIST_NL`, `BREVO_LIST_EN` | numéros des trois listes Brevo ; sans eux, l'inscription reste fermée |
+
+- **Newsletter :** la demande attend dans `newsletter_subscribers`, puis l'adresse passe dans la liste Brevo après le
+  clic de confirmation. L'écriture, l'envoi et les désinscriptions se font dans Brevo.
+- **Ordre de mise en service :** `supabase/migrations/newsletter_confirm.sql`, puis la fonction serveur, puis
+  `SIGNUPS_OPEN` dans `lib/launch.ts` quand les pages légales sont complètes.
+- **Tests :** `node --test --experimental-strip-types supabase/tests/emails.test.ts`

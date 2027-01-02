@@ -16,7 +16,6 @@ import { isShopOpen } from '@/data'
 import { localizeProduct } from '@/lib/products'
 import { createClient } from '@/lib/supabase/client'
 import { createOrder, InsufficientStockError, TooManyOrdersError } from '@/lib/orders'
-import { generateOrderConfirmationEmail } from '@/lib/emails/orderConfirmation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLanguage } from '@/context/LanguageContext'
 
@@ -94,22 +93,12 @@ export default function CheckoutPage() {
         items: cart,
         pickupDate: data.pickupDay,
         paymentMethod: data.paymentMethod,
+        locale,
       })
 
       setLastOrder(newOrder)
       clearCart()
       refreshProducts()
-
-      // Envoi email de confirmation
-      await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: data.email,
-          subject: t('email.subject').replace('#{id}', newOrder.id),
-          html: generateOrderConfirmationEmail(newOrder, locale as 'fr' | 'nl' | 'en')
-        })
-      })
 
       toast.success(t('confirmation.subtitle'))
       router.push('/confirmation')

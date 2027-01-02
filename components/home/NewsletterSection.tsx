@@ -4,26 +4,21 @@ import React, { useState } from 'react'
 import { Mail, Leaf } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { SIGNUPS_OPEN } from '@/lib/launch'
+import { postNewsletter } from '@/lib/newsletter'
 
 export function NewsletterSection() {
   const { t, locale } = useLanguage()
   const [email, setEmail] = useState('')
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'already' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setStatus('loading')
     try {
-      const res = await fetch('/api/newsletter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, locale }),
-      })
+      const res = await postNewsletter('', { email, locale })
       if (res.ok) {
         setStatus('success')
         setEmail('')
-      } else if (res.status === 409) {
-        setStatus('already')
       } else {
         setStatus('error')
       }
@@ -78,9 +73,6 @@ export function NewsletterSection() {
           </form>
         )}
 
-        {status === 'already' && (
-          <p className="mt-3 text-amber-400 text-sm">{t('newsletter.alreadySubscribed')}</p>
-        )}
         {status === 'error' && (
           <p className="mt-3 text-red-400 text-sm">{t('newsletter.error')}</p>
         )}

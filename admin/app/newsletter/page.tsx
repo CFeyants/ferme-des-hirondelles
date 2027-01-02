@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, ExternalLink, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmModal, LoadError, Notice, PageHeader, Skeleton } from '@/components/ui'
 import { downloadCsv } from '@/lib/csv'
@@ -53,14 +53,22 @@ export default function NewsletterPage() {
 
   return (
     <>
-      <PageHeader title="Newsletter" subtitle={subscribers && `Inscrits : ${subscribers.length}`} loading={loading} onReload={reload}>
+      <PageHeader title="Newsletter" subtitle={subscribers && `En attente de confirmation : ${subscribers.length}`} loading={loading} onReload={reload}>
         <button type="button" className="btn btn-outline" onClick={exportAll} disabled={!subscribers?.length}>
           <Download className="size-4" aria-hidden /> Exporter
         </button>
+        <a className="btn btn-primary" href="https://app.brevo.com/" target="_blank" rel="noreferrer">
+          <ExternalLink className="size-4" aria-hidden /> Ouvrir Brevo
+        </a>
       </PageHeader>
 
+      <p className="mb-6 max-w-prose text-muted-foreground">
+        Les inscrits confirmés et l’envoi de la newsletter sont dans Brevo. Cette page montre les adresses
+        qui n’ont pas encore cliqué sur le lien de confirmation.
+      </p>
+
       {failed ? <LoadError onRetry={reload} /> : !subscribers ? <Skeleton /> : subscribers.length === 0 ? (
-        <Notice><p>Aucun inscrit pour l’instant.</p></Notice>
+        <Notice><p>Aucune inscription en attente.</p></Notice>
       ) : (
         <ul className="panel divide-y">
           {subscribers.map((subscriber) => (
@@ -79,7 +87,7 @@ export default function NewsletterPage() {
 
       {toDelete && (
         <ConfirmModal
-          title="Supprimer cette adresse ?" text={`${toDelete.email} ne recevra plus la newsletter.`}
+          title="Supprimer cette adresse ?" text={`${toDelete.email} sera retirée des inscriptions en attente.`}
           confirmLabel="Supprimer" busy={busy} onConfirm={() => remove(toDelete)} onClose={() => setToDelete(undefined)}
         />
       )}
