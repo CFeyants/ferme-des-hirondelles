@@ -30,6 +30,7 @@ const TEXTS = {
     cancelled: {
       subject: "Votre commande est annulée",
       intro: "Votre commande a été annulée : il n'y a rien à venir chercher. Pour toute question, y compris sur un acompte déjà versé, répondez à cet e-mail.",
+      refund: "Votre acompte de {amount} est remboursé sur le moyen de paiement que vous avez utilisé. Comptez quelques jours ouvrables.",
     },
     order: "Commande",
     pickup: "Retrait",
@@ -59,6 +60,7 @@ const TEXTS = {
     cancelled: {
       subject: "Uw bestelling is geannuleerd",
       intro: "Uw bestelling is geannuleerd: u hoeft niets af te halen. Hebt u een vraag, ook over een al betaald voorschot? Antwoord dan op deze e-mail.",
+      refund: "Uw voorschot van {amount} wordt terugbetaald via het betaalmiddel dat u hebt gebruikt. Reken op enkele werkdagen.",
     },
     order: "Bestelling",
     pickup: "Afhaling",
@@ -88,6 +90,7 @@ const TEXTS = {
     cancelled: {
       subject: "Your order has been cancelled",
       intro: "Your order has been cancelled, so there is nothing to collect. If you have any questions, including about a deposit you already paid, just reply to this email.",
+      refund: "Your deposit of {amount} is being refunded to the payment method you used. Please allow a few working days.",
     },
     order: "Order",
     pickup: "Pickup",
@@ -129,7 +132,8 @@ ${body}
 
 const paragraph = (text: string, style = "") => `<p style="margin:0 0 16px;${style}">${escape(text)}</p>`;
 
-export function orderEmail(kind: OrderEmail, order: any): Email {
+// refunded : acompte en cours de remboursement en ligne, pour une commande annulée
+export function orderEmail(kind: OrderEmail, order: any, refunded = 0): Email {
   const locale = toLocale(order.locale);
   const t = TEXTS[locale];
   const price = (value: number) =>
@@ -145,6 +149,7 @@ export function orderEmail(kind: OrderEmail, order: any): Email {
   const hours = order.pickupDate === "samedi" ? t.hours.samedi : t.hours.vendredi;
   const hello = `${t.hello} ${order.customerName.trim().split(/\s+/)[0]},`;
   const { subject, intro } = t[kind];
+  const refund = refunded > 0 ? t.cancelled.refund.replace("{amount}", price(refunded)) : "";
 
   const lines: [string, string][] = order.items.map((item: any) => [
     `${quantity(item)} ${item.localName ?? item.name}`, price(item.price * item.quantity),
@@ -167,6 +172,7 @@ export function orderEmail(kind: OrderEmail, order: any): Email {
   const html = layout(locale, subject, [
     paragraph(hello),
     paragraph(intro),
+    refund ? paragraph(refund) : "",
     active ? pickupHtml : "",
     `<p style="margin:0 0 4px;font-size:14px;color:#5a7a54;">${t.order} ${escape(order.id)}</p>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:15px;">`,
@@ -179,6 +185,7 @@ export function orderEmail(kind: OrderEmail, order: any): Email {
 
   const text = [
     hello, "", intro, "",
+    ...(refund ? [refund, ""] : []),
     ...(active ? [`${t.pickup} : ${day}, ${hours}`, ADDRESS, ""] : []),
     `${t.order} ${order.id}`,
     ...lines.map(([label, value]) => `- ${label} : ${value}`),

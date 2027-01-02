@@ -72,7 +72,7 @@ export default function CGVPage() {
           </ul>
           <p>Un <strong>acompte</strong> est exigible à la commande : 10 € par tranche entamée de 50 € d'achat, sans dépasser le total de la commande. Le <strong>solde</strong>, ajusté au poids réel des produits, est payé à la ferme lors du retrait.</p>
           <p>La commande n'est préparée qu'après réception effective de l'acompte. En cas de virement, le Client doit veiller à ce que l'acompte soit reçu avant la clôture des commandes (jeudi 23h59).</p>
-          <p>Les transactions par carte bancaire sont sécurisées par le prestataire de paiement [À COMPLÉTER]. Le Vendeur n'a accès à aucune donnée de paiement sensible.</p>
+          <p>Les transactions par carte bancaire sont sécurisées par le prestataire de paiement Mollie B.V. (Pays-Bas). Le Vendeur n'a accès à aucune donnée de paiement sensible.</p>
         </section>
 
         <section>
@@ -83,7 +83,7 @@ export default function CGVPage() {
             <li><strong>Samedi de 10h00 à 17h30</strong></li>
           </ul>
           <p>Aucune livraison à domicile n'est proposée. Toute commande non retirée à la fin du créneau du samedi pourra, après contact infructueux, être considérée comme abandonnée. Les denrées périssables ne pourront être restituées ni remboursées en cas de non-retrait.</p>
-          <p><strong>Annulation :</strong> toute annulation se fait directement à la ferme. L'acompte y est remboursé sur place. Aucune annulation n'est traitée en ligne. Cette règle ne limite pas le droit de rétractation décrit à l'article 9.</p>
+          <p><strong>Annulation :</strong> pour annuler, le Client contacte la ferme. L'acompte payé en ligne est remboursé sur le moyen de paiement utilisé, celui versé par virement est remboursé par la ferme. Cette règle ne limite pas le droit de rétractation décrit à l'article 9.</p>
         </section>
 
         <section>

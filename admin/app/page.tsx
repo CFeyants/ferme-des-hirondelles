@@ -6,20 +6,33 @@ import { toast } from 'sonner'
 import { ConfirmModal, LoadError, Notice, PageHeader, Skeleton } from '@/components/ui'
 import { downloadCsv } from '@/lib/csv'
 import { formatPrice, formatQuantity } from '@/lib/format'
-import { fetchOrders, groupByPickup, Order, orderStep, OrderUpdate, preparationList, Step, STEP_LABELS, updateOrder } from '@/lib/orders'
+import {
+  depositText, fetchOrders, groupByPickup, needsRefund, Order, orderStep, OrderUpdate, preparationList, retryRefund, Step, STEP_LABELS,
+  updateOrder,
+} from '@/lib/orders'
 import { farmDate, formatPickup } from '@/lib/pickup'
 import { useLoader } from '@/lib/useLoader'
 
 const STEP_STYLES: Record<Step, string> = {
+  awaiting: 'bg-muted text-muted-foreground',
   todo: 'bg-warning text-warning-foreground',
   ready: 'bg-accent text-accent-foreground',
   done: 'bg-muted text-muted-foreground',
   cancelled: 'bg-muted text-muted-foreground line-through',
 }
 
-const STEP_ORDER: Step[] = ['todo', 'ready', 'done', 'cancelled']
+const STEP_ORDER: Step[] = ['todo', 'ready', 'awaiting', 'done', 'cancelled']
 
-const isOpen = (order: Order) => ['todo', 'ready'].includes(orderStep(order))
+// Une commande reste à traiter tant que l'acompte d'une annulation n'est pas remboursé
+const isOpen = (order: Order) => ['awaiting', 'todo', 'ready'].includes(orderStep(order)) || needsRefund(order)
+
+const REFUND_FAILED = 'L’acompte n’a pas pu être remboursé. Réessayez avec le bouton « Rembourser l’acompte » de la commande.'
+
+// Ce que l'annulation fait de l'acompte
+const cancelDepositText = ({ onlinePayment, payment, deposit }: Order) =>
+  payment?.status === 'paid' ? ` Son acompte de ${formatPrice(payment.amount)} lui sera remboursé en ligne.`
+  : !onlinePayment && deposit ? ' S’il a déjà versé un acompte, remboursez-le vous-même.'
+  : ''
 
 export default function OrdersPage() {
   const { data: orders, setData, failed, loading, reload } = useLoader(fetchOrders)
@@ -38,11 +51,14 @@ export default function OrdersPage() {
     STEP_ORDER.indexOf(orderStep(a)) - STEP_ORDER.indexOf(orderStep(b)) || a.customerName.localeCompare(b.customerName, 'fr'))
   const toPrepare = preparationList(dayOrders)
 
+  const replace = (saved: Order) => setData((current) => current?.map((o) => (o.id === saved.id ? saved : o)))
+
   const change = async (order: Order, update: OrderUpdate, message: string) => {
     setBusyId(order.id)
     try {
       const { order: saved, emailSent } = await updateOrder(order.id, update)
-      setData((current) => current?.map((o) => (o.id === saved.id ? saved : o)))
+      replace(saved)
+      if (needsRefund(saved)) toast.error(REFUND_FAILED, { duration: 15000 })
       toast.success(emailSent ? `${message}, client prévenu par e-mail` : message)
       if (emailSent === false) toast.warning('L’e-mail n’est pas parti. Prévenez le client par téléphone.', { duration: 10000 })
     } catch (error) {
@@ -52,6 +68,21 @@ export default function OrdersPage() {
     } finally {
       setBusyId(undefined)
       setToCancel(undefined)
+    }
+  }
+
+  const refund = async (order: Order) => {
+    setBusyId(order.id)
+    try {
+      const saved = await retryRefund(order.id)
+      replace(saved)
+      if (needsRefund(saved)) toast.error(REFUND_FAILED, { duration: 15000 })
+      else toast.success('Remboursement demandé')
+    } catch (error) {
+      console.error(error)
+      toast.error('La demande n’est pas passée. Réessayez.')
+    } finally {
+      setBusyId(undefined)
     }
   }
 
@@ -118,6 +149,7 @@ export default function OrdersPage() {
                     key={order.id} order={order} busy={busyId === order.id}
                     onChange={(update, message) => change(order, update, message)}
                     onCancel={() => setToCancel(order)}
+                    onRefund={() => refund(order)}
                   />
                 ))}
               </section>
@@ -129,7 +161,7 @@ export default function OrdersPage() {
       {toCancel && (
         <ConfirmModal
           title="Annuler cette commande ?"
-          text={`La commande de ${toCancel.customerName} sera annulée et ses produits remis en stock. Ce choix est définitif. Le client sera prévenu par e-mail.`}
+          text={`La commande de ${toCancel.customerName} sera annulée et ses produits remis en stock.${cancelDepositText(toCancel)} Ce choix est définitif. Le client sera prévenu par e-mail.`}
           confirmLabel="Annuler la commande"
           busy={busyId === toCancel.id}
           onConfirm={() => change(toCancel, { status: 'cancelled' }, 'Commande annulée')}
@@ -140,11 +172,12 @@ export default function OrdersPage() {
   )
 }
 
-function OrderCard({ order, busy, onChange, onCancel }: {
+function OrderCard({ order, busy, onChange, onCancel, onRefund }: {
   order: Order
   busy: boolean
   onChange: (update: OrderUpdate, message: string) => void
   onCancel: () => void
+  onRefund: () => void
 }) {
   const step = orderStep(order)
 
@@ -170,11 +203,7 @@ function OrderCard({ order, busy, onChange, onCancel }: {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p>Total <strong>{formatPrice(order.total)}</strong></p>
-          {!!order.deposit && (
-            <p className="text-sm text-muted-foreground">
-              Acompte à vérifier {formatPrice(order.deposit)}, solde {formatPrice(order.remainingBalance ?? 0)}
-            </p>
-          )}
+          <p className={`text-sm ${needsRefund(order) ? 'text-destructive' : 'text-muted-foreground'}`}>{depositText(order)}</p>
         </div>
         {order.customerPhone && (
           <a className="btn btn-ghost px-2" href={`tel:${order.customerPhone.replace(/[^\d+]/g, '')}`}>
@@ -182,6 +211,12 @@ function OrderCard({ order, busy, onChange, onCancel }: {
           </a>
         )}
       </div>
+
+      {needsRefund(order) && (
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={onRefund}>
+          <Undo2 className="size-4" aria-hidden /> Rembourser l’acompte
+        </button>
+      )}
 
       {step !== 'cancelled' && (
         <div className="flex flex-wrap gap-2">
@@ -197,7 +232,7 @@ function OrderCard({ order, busy, onChange, onCancel }: {
               <Check className="size-4" aria-hidden /> Remise et payée
             </button>
           )}
-          {step !== 'todo' && (
+          {(step === 'ready' || step === 'done') && (
             <button type="button" className="btn btn-outline" disabled={busy}
               onClick={() => onChange(step === 'done' ? { status: 'confirmed' } : { isPrepared: false }, 'Retour à l’étape précédente')}>
               <Undo2 className="size-4" aria-hidden /> Revenir
